@@ -1,26 +1,150 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Museum Nocturne Palette */
+  --bg-obsidian: #12100e;
+  --surface-elevated: #1b1815;
+  --parchment-ink: #efeae0;
+  --stone-muted: #9a9286;
+  --brass: #c2a26d;
+  --hairline: rgba(239, 234, 224, 0.14);
+  --hairline-strong: rgba(239, 234, 224, 0.24);
+
+  /* Case Workspace Legacy Tokens (preserved for inner case stages) */
+  --bg-court: #12100e;
+  --mahogany: #4a2414;
+  --mahogany-dark: #2c140a;
+  --burgundy: #681f26;
+  --navy: #1b1815;
+  --navy-deep: #12100e;
+  --teal: #8b3a2b;
+  --gold: #c2a26d;
+  --gold-bright: #d9be8d;
+  --parchment: #f6f2ea;
+  --parchment-deep: #ece6da;
+  --marble: #12100e;
+  --paper: #ffffff;
+  --ink: #181615;
+  --muted: #625c54;
+  --line: rgba(24, 22, 21, 0.14);
+  --emerald: #1c6f46;
+  --emerald-bg: #e7f4ec;
+  --crimson: #8b3a2b;
+  --crimson-bg: #f8ece9;
+  --takeaway: #523488;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+  background: var(--bg-obsidian);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--bg-obsidian);
+  color: var(--parchment-ink);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  overscroll-behavior-y: contain;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.font-serif-display {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-citation {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  z-index: 100;
+}
+
+.skip-link:focus {
+  left: 16px;
+  top: 16px;
+  background: var(--parchment-ink);
+  color: var(--bg-obsidian);
+  padding: 10px 14px;
+  border-radius: 3px;
+  border: 1px solid var(--brass);
+}
+
+/* Archival Parchment & Storyboard Surfaces (for Case Study Workspace) */
+.parchment-card {
+  background: linear-gradient(160deg, #f6f2ea 0%, #ece6da 100%);
+  border: 1px solid rgba(24, 22, 21, 0.18);
+  color: #181615;
+}
+
+.comic-panel {
+  border: 1.5px solid #261b14;
+  box-shadow: 0 10px 26px rgba(14, 12, 10, 0.25);
+  background: #141210;
+}
+
+.speech-bubble {
+  position: relative;
+  background: rgba(246, 242, 234, 0.97);
+  color: #181615;
+  border: 1.5px solid #261b14;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+}
+
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 24px;
+  width: 14px;
+  height: 14px;
+  background: rgba(246, 242, 234, 0.97);
+  border-right: 1.5px solid #261b14;
+  border-bottom: 1.5px solid #261b14;
+  transform: rotate(45deg);
+}
+
+.speech-bubble-right::after {
+  left: auto;
+  right: 24px;
+}
+
+.court-frame {
+  border: 1px solid var(--hairline);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(239, 234, 224, 0.04);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(194, 162, 109, 0.28);
+  border-radius: 3px;
 }
