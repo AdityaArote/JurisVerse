@@ -3,12 +3,21 @@
 import Link from "next/link";
 import { getRankForXp } from "@/app/data/ranks";
 import type { StudentProfile } from "@/app/types/case";
-import { Wifi, WifiOff } from "lucide-react";
+import { JurisVerseNav } from "./JurisVerseNav";
+import { GradientButton } from "./ui/gradient-button";
+import { Layers, Wifi, WifiOff } from "lucide-react";
+
+const CASE_NAV_ITEMS = [
+  { label: "Courtroom", href: "/" },
+  { label: "Cases", href: "/#cases" },
+  { label: "Doctrine Map", href: "/#doctrine-map" },
+];
 
 interface TopHudProps {
   profile: StudentProfile;
   onOpenDossier: () => void;
   onOpenAuth: () => void;
+  onOpenReview: () => void;
   onToggleOffline: () => void;
 }
 
@@ -16,9 +25,11 @@ export function TopHud({
   profile,
   onOpenDossier,
   onOpenAuth,
+  onOpenReview,
   onToggleOffline,
 }: TopHudProps) {
   const rank = getRankForXp(profile.xp);
+  const dueCount = profile.reviewQueue.length;
 
   return (
     <header
@@ -33,22 +44,27 @@ export function TopHud({
           JurisVerse
         </Link>
 
-        <nav
-          aria-label="Primary navigation"
-          className="hidden items-center gap-8 text-[13px] font-normal tracking-wide text-[#9A9286] md:flex"
-        >
-          <Link href="/" className="transition hover:text-[#EFEAE0]">
-            Courtroom
-          </Link>
-          <Link href="/#cases" className="transition hover:text-[#EFEAE0]">
-            Cases
-          </Link>
-          <Link href="/privacy" className="transition hover:text-[#EFEAE0]">
-            Archive
-          </Link>
-        </nav>
+        <JurisVerseNav
+          items={CASE_NAV_ITEMS}
+          activeHref="/"
+          className="hidden md:inline-flex"
+        />
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <GradientButton
+            type="button"
+            size="header"
+            onClick={onOpenReview}
+          >
+            <Layers className="h-3 w-3 text-[#C2A26D]" />
+            <span className="hidden sm:inline">Chambers Review</span>
+            {dueCount > 0 && (
+              <span className="rounded-[2px] bg-[#C2A26D]/25 px-1.5 py-0.5 text-[9px] text-[#EFEAE0]">
+                {dueCount}
+              </span>
+            )}
+          </GradientButton>
+
           <button
             type="button"
             onClick={onToggleOffline}
@@ -82,11 +98,10 @@ export function TopHud({
             onClick={onOpenAuth}
             className="rounded-[3px] border border-[rgba(239,234,224,0.22)] px-3.5 py-1.5 text-xs font-medium text-[#EFEAE0] transition hover:border-[#C2A26D]/60 hover:bg-[#1B1815]"
           >
-            {profile.isGuest ? "Sign In" : profile.name.split(" ")[0]}
+            {profile.isGuest ? "Profile" : profile.nickname.split(" ")[0]}
           </button>
         </div>
       </div>
     </header>
   );
 }
-

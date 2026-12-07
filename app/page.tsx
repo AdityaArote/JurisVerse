@@ -1,33 +1,150 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CASE_LIST } from "@/app/data/cases";
 import { getRankForXp } from "@/app/data/ranks";
 import type { CameraPreset, CaseSlug } from "@/app/types/case";
 import { useStudentStore } from "@/app/hooks/useStudentStore";
 import { CourtroomViewport } from "./components/courtroom/CourtroomViewport";
+import { JurisVerseNav } from "./components/JurisVerseNav";
+import { LuminousType } from "./components/ui/LuminousType";
+import { KineticText } from "./components/ui/kinetic-text";
 import { DossierModal } from "./components/modals/DossierModal";
 import { ProfileAuthModal } from "./components/modals/ProfileAuthModal";
-import { ChevronUp, X } from "lucide-react";
+import { ChambersReviewModal } from "./components/modals/ChambersReviewModal";
+import { DiagnosticTestModal } from "./components/modals/DiagnosticTestModal";
+import { DoctrineMap } from "./components/DoctrineMap";
+import { GradientButton } from "./components/ui/gradient-button";
+import { CardSpotlight } from "./components/ui/card-spotlight";
+import { CometCard } from "./components/ui/comet-card";
+import { LayoutTextFlip } from "./components/ui/layout-text-flip";
+import { ShinyButton } from "./components/ui/shiny-button";
+import { ChevronUp, Layers, X } from "lucide-react";
+
+const HERO_NAV_ITEMS = [
+  { label: "Courtroom", href: "#courtroom" },
+  { label: "Cases", href: "#cases" },
+  { label: "Doctrine Map", href: "#doctrine-map" },
+  { label: "Archive", href: "#archive" },
+];
 
 const HERO_CAMERAS: { id: CameraPreset; label: string }[] = [
-  { id: "hall", label: "Full Hall" },
+  { id: "hall", label: "Wide" },
   { id: "bench", label: "Bench" },
   { id: "podium", label: "Podium" },
   { id: "petitioner", label: "Counsel" },
 ];
 
+interface CaseEditorialCopy {
+  heroEyebrow: string;
+  heroTagline: string;
+  cardTag: string;
+  hook: string;
+  beforeBench: string;
+}
+
+const CASE_EDITORIAL: Record<CaseSlug, CaseEditorialCopy> = {
+  maneka: {
+    heroEyebrow: "SEVEN-JUDGE CONSTITUTION BENCH · 1978",
+    heroTagline: "The case that made fairness a condition of liberty.",
+    cardTag: "ARTICLES 14, 19 & 21",
+    hook: "Her passport was impounded without a hearing. The Court held that any law touching liberty must follow a procedure that is just, fair and reasonable.",
+    beforeBench: "Can the State take away liberty by any procedure it chooses?",
+  },
+  kesavananda: {
+    heroEyebrow: "THIRTEEN-JUDGE CONSTITUTION BENCH · 1973",
+    heroTagline: "The ruling that placed the Constitution’s core beyond amendment.",
+    cardTag: "ARTICLE 368 & BASIC STRUCTURE",
+    hook: "Parliament claimed power to amend anything. The Court drew a line: the Constitution can be amended, but its basic structure cannot be destroyed.",
+    beforeBench: "Is there anything Parliament cannot amend?",
+  },
+  ratlam: {
+    heroEyebrow: "TWO-JUDGE SUPREME COURT BENCH · 1980",
+    heroTagline: "The judgment that made civic dignity a non-negotiable public duty.",
+    cardTag: "SEC. 133 CrPC / 152 BNSS & ART. 21",
+    hook: "A town left its drains open and blamed an empty treasury. The Court held that a public duty cannot be excused for want of funds.",
+    beforeBench: "Can a municipality plead poverty to escape its duty?",
+  },
+  vishaka: {
+    heroEyebrow: "THREE-JUDGE SUPREME COURT BENCH · 1997",
+    heroTagline: "The precedent that enforced equality directly when Parliament stayed silent.",
+    cardTag: "ARTICLES 14, 15, 19(1)(g) & 21",
+    hook: "With no law against workplace sexual harassment, the Court wrote binding guidelines itself, grounded in equality and dignity.",
+    beforeBench: "When the legislature is silent, can the Court act?",
+  },
+};
+
+const subscribeReducedMotion = (cb: () => void) => {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const getReducedMotionSnapshot = () =>
+  typeof window !== "undefined" &&
+  Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+const getReducedMotionServerSnapshot = () => false;
+
 export default function Home() {
   const store = useStudentStore();
   const [selectedSlug, setSelectedSlug] = useState<CaseSlug>("maneka");
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>("hall");
+  const [activeNavHref, setActiveNavHref] = useState("#courtroom");
+  const [freeLook, setFreeLook] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [dossierOpen, setDossierOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [diagnosticKind, setDiagnosticKind] = useState<"pre" | "post" | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFreeLook(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    const sectionIds = ["courtroom", "cases", "doctrine-map", "archive"] as const;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveNavHref(`#${entry.target.id}`);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0.01 }
+    );
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    const onScroll = () => {
+      if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 40
+      ) {
+        setActiveNavHref("#archive");
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onScroll);
+      observer.disconnect();
+    };
+  }, []);
 
   const selectedCase =
     CASE_LIST.find((c) => c.slug === selectedSlug) || CASE_LIST[0];
+  const selectedEditorial = CASE_EDITORIAL[selectedCase.slug];
 
   const rank = getRankForXp(store.profile.xp);
 
@@ -51,50 +168,62 @@ export default function Home() {
         className="sticky top-0 z-40 border-b border-[rgba(239,234,224,0.14)] bg-[#12100E]/95 backdrop-blur-md"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
           <Link
             href="/"
-            className="font-serif-display text-[22px] font-medium tracking-[-0.02em] text-[#EFEAE0]"
+            aria-label="Welcome to JurisVerse"
+            className="flex shrink-0 items-center gap-2 md:justify-self-start"
           >
-            JurisVerse
+            <LayoutTextFlip
+              text="Welcome to"
+              words={["JurisVerse", "Supreme Court", "Case Archive"]}
+              duration={3000}
+              className="hidden whitespace-nowrap text-xs font-normal tracking-normal text-[#B5AE9F] drop-shadow-none xl:inline xl:text-sm"
+              pillClassName="min-w-[156px] text-center rounded-[4px] border border-[rgba(200,169,106,0.38)] bg-[#1B1815] px-2.5 py-0.5 font-serif-display text-[18px] font-medium tracking-[-0.02em] text-[#EFEAE0] shadow-none ring-0 drop-shadow-none md:text-[20px] dark:bg-[#1B1815] dark:text-[#EFEAE0] dark:ring-0"
+            />
           </Link>
 
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-8 text-[13px] font-normal text-[#9A9286] md:flex"
-          >
-            <a href="#courtroom" className="transition hover:text-[#EFEAE0]">
-              Courtroom
-            </a>
-            <a href="#cases" className="transition hover:text-[#EFEAE0]">
-              Cases
-            </a>
-            <a href="#archive" className="transition hover:text-[#EFEAE0]">
-              Archive
-            </a>
-          </nav>
+          <JurisVerseNav
+            items={HERO_NAV_ITEMS}
+            activeHref={activeNavHref}
+            onItemClick={(item) => {
+              if (item.href) setActiveNavHref(item.href);
+            }}
+            className="hidden md:inline-flex md:justify-self-center"
+          />
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 md:justify-self-end">
+            <GradientButton
+              type="button"
+              size="header"
+              onClick={() => setReviewOpen(true)}
+            >
+              <Layers className="h-3 w-3 text-[#C8A96A]" />
+              <span className="hidden sm:inline">Chambers Review</span>
+              {store.profile.reviewQueue.length > 0 && (
+                <span className="rounded-[2px] bg-[#C8A96A]/25 px-1.5 py-0.5 text-[9px] text-[#EFEAE0]">
+                  {store.profile.reviewQueue.length}
+                </span>
+              )}
+            </GradientButton>
             {!store.profile.isGuest && (
               <button
                 type="button"
                 onClick={() => setDossierOpen(true)}
-                className="hidden text-[12px] font-normal text-[#C2A26D] transition hover:text-[#EFEAE0] sm:inline"
+                className="hidden text-[12px] font-normal text-[#C8A96A] transition hover:text-[#F3ECDD] sm:inline"
               >
                 Lv.{rank.level} · {store.profile.xp} XP
               </button>
             )}
-            <button
+            <ShinyButton
               type="button"
-              onClick={() =>
-                store.profile.isGuest ? setAuthOpen(true) : setDossierOpen(true)
-              }
-              className="rounded-[3px] border border-[rgba(239,234,224,0.22)] bg-transparent px-4 py-1.5 text-[12px] font-medium text-[#EFEAE0] transition hover:border-[#C2A26D] hover:text-[#C2A26D]"
+              onClick={() => setAuthOpen(true)}
+              className="rounded-[3px] px-4 py-1.5 font-mono-citation [&>span]:text-[10px] [&>span]:tracking-[0.14em]"
             >
               {store.profile.isGuest
                 ? "Sign In"
-                : store.profile.name.split(" ")[0]}
-            </button>
+                : `${store.profile.nickname.split(" ")[0]} · Switch`}
+            </ShinyButton>
           </div>
         </div>
       </header>
@@ -120,6 +249,9 @@ export default function Home() {
           <CourtroomViewport
             preset={cameraPreset}
             onChangePreset={setCameraPreset}
+            freeLook={freeLook}
+            reducedMotion={reducedMotion}
+            speakerHoldMs={0}
             caseTitle={selectedCase.name}
             citation={selectedCase.citation}
             heroMode
@@ -127,12 +259,12 @@ export default function Home() {
             minimalHero
           />
 
-          {/* Seamless vignette blending 3D floor into #12100E */}
+          {/* Restrained bottom vignette preserving hero headline contrast without obscuring the chamber */}
           <div
             className="pointer-events-none absolute inset-0 z-10"
             style={{
               background:
-                "linear-gradient(180deg, rgba(18,16,14,0.25) 0%, rgba(18,16,14,0) 26%, rgba(18,16,14,0.22) 58%, rgba(18,16,14,0.92) 86%, #12100E 100%)",
+                "linear-gradient(to top, rgba(14,13,12,0.88) 14%, rgba(14,13,12,0.44) 36%, rgba(18,16,14,0) 62%, rgba(18,16,14,0.14) 100%)",
             }}
           />
 
@@ -140,14 +272,26 @@ export default function Home() {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 mx-auto hidden max-w-[1440px] items-end justify-between gap-6 px-8 pb-8 md:flex">
             {/* Bottom-Left Anchor */}
             <div className="pointer-events-auto max-w-xl">
-              <div className="font-mono-citation text-[#9A9286]">
-                {selectedCase.benchSize}
+              <div className="font-mono-citation text-[#B5AE9F]">
+                {selectedEditorial.heroEyebrow}
               </div>
-              <h1 className="font-serif-display mt-2 text-4xl font-normal leading-[1.04] text-[#EFEAE0] lg:text-[46px]">
-                {cleanCaseTitle(selectedCase.name)}
-              </h1>
-              <p className="mt-2 text-[13px] font-normal text-[#9A9286]">
+              <LuminousType
+                as="h1"
+                text={cleanCaseTitle(selectedCase.name)}
+                litColor="#F3ECDD"
+                dimColor="rgba(243, 236, 221, 0.44)"
+                glowColor="rgba(200, 169, 106, 0.34)"
+                spotlightRadius={240}
+                speed={0.58}
+                reducedMotion={reducedMotion}
+                className="font-hero-slab mt-2 text-3xl font-black leading-[1.08] lg:text-[42px]"
+              />
+              <div className="my-3 h-px w-12 bg-[#C8A96A]/75" />
+              <p className="text-[13px] font-normal text-[#B5AE9F]">
                 {selectedCase.citation.split("•")[0].trim()} · {selectedCase.articles}
+              </p>
+              <p className="mt-1 text-sm font-normal text-[#D8CFBE]">
+                {selectedEditorial.heroTagline}
               </p>
 
               <div className="mt-5 flex items-center gap-5">
@@ -155,56 +299,82 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => store.toggleOfflinePack(selectedCase.slug)}
-                    className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-[12px] font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D]"
+                    className="rounded-[3px] bg-[#F3ECDD] px-5 py-2.5 text-[12px] font-medium tracking-wide text-[#12100E] transition hover:bg-[#C8A96A]"
                   >
-                    Cache Case Offline
+                    Download for Offline
                   </button>
                 ) : (
                   <Link
                     href={`/cases/${selectedCase.slug}`}
-                    className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-[12px] font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D]"
+                    className="rounded-[3px] bg-[#F3ECDD] px-5 py-2.5 text-[12px] font-medium tracking-wide text-[#12100E] transition hover:bg-[#C8A96A]"
                   >
                     Enter Hearing
                   </Link>
                 )}
                 <a
                   href="#cases"
-                  className="text-[12px] font-normal text-[#9A9286] underline-offset-4 transition hover:text-[#EFEAE0] hover:underline"
+                  className="text-[12px] font-normal text-[#B5AE9F] underline-offset-4 transition hover:text-[#F3ECDD] hover:underline"
                 >
-                  Read Summary →
+                  Read the Brief →
                 </a>
               </div>
             </div>
 
-            {/* Bottom-Center Single Translucent Camera Bar */}
-            <nav
-              aria-label="Camera Presets"
-              className="pointer-events-auto mb-0.5 flex items-center rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E]/75 px-4 py-2 backdrop-blur-md"
-            >
-              {HERO_CAMERAS.map((cam, idx) => (
-                <span key={cam.id} className="inline-flex items-center">
-                  {idx > 0 && (
-                    <span
-                      className="mx-2.5 text-[10px] text-[#9A9286]/50"
-                      aria-hidden="true"
+            {/* Bottom-Center Single Translucent Camera Bar + Role Status */}
+            <div className="pointer-events-auto flex flex-col items-center">
+              <nav
+                aria-label="Camera Presets"
+                className="flex items-center rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E]/80 px-4 py-2 backdrop-blur-md"
+              >
+                {HERO_CAMERAS.map((cam, idx) => (
+                  <span key={cam.id} className="inline-flex items-center">
+                    {idx > 0 && (
+                      <span
+                        className="mx-2.5 text-[10px] text-[#9A9286]/50"
+                        aria-hidden="true"
+                      >
+                        ·
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFreeLook(false);
+                        setCameraPreset(cam.id);
+                      }}
+                      className={`text-[12px] font-normal transition ${
+                        !freeLook && cameraPreset === cam.id
+                          ? "text-[#F3ECDD] underline decoration-[#C8A96A] underline-offset-4"
+                          : "text-[#B5AE9F] hover:text-[#F3ECDD]"
+                      }`}
                     >
-                      ·
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setCameraPreset(cam.id)}
-                    className={`text-[12px] font-normal transition ${
-                      cameraPreset === cam.id
-                        ? "text-[#EFEAE0] underline decoration-[#C2A26D] underline-offset-4"
-                        : "text-[#9A9286] hover:text-[#EFEAE0]"
-                    }`}
-                  >
-                    {cam.label}
-                  </button>
+                      {cam.label}
+                    </button>
+                  </span>
+                ))}
+                <span
+                  className="mx-2.5 text-[10px] text-[#9A9286]/40"
+                  aria-hidden="true"
+                >
+                  |
                 </span>
-              ))}
-            </nav>
+                <button
+                  type="button"
+                  aria-pressed={freeLook}
+                  onClick={() => setFreeLook((v) => !v)}
+                  className={`text-[12px] font-normal transition ${
+                    freeLook
+                      ? "text-[#C8A96A] underline decoration-[#C8A96A] underline-offset-4"
+                      : "text-[#B5AE9F] hover:text-[#F3ECDD]"
+                  }`}
+                >
+                  Free Look
+                </button>
+              </nav>
+              <div className="mt-2 font-mono-citation text-[10px] text-[#B5AE9F]/85">
+                Your role: Counsel for the Petitioner
+              </div>
+            </div>
 
             {/* Bottom-Right Minimal Numbered Case Index (01–04) */}
             <div className="pointer-events-auto w-64">
@@ -218,19 +388,19 @@ export default function Home() {
                     onClick={() => setSelectedSlug(item.slug)}
                     className={`flex w-full items-center gap-3 border-b border-[rgba(239,234,224,0.14)] py-2 text-left text-[12px] transition last:border-b-0 ${
                       active
-                        ? "text-[#EFEAE0]"
-                        : "text-[#9A9286] hover:text-[#EFEAE0]"
+                        ? "text-[#F3ECDD]"
+                        : "text-[#B5AE9F]/80 hover:text-[#F3ECDD]"
                     }`}
                   >
                     <span
                       className={`w-3 text-[10px] ${
-                        active ? "text-[#C2A26D]" : "opacity-0"
+                        active ? "text-[#C8A96A]" : "opacity-0"
                       }`}
                       aria-hidden="true"
                     >
                       ▸
                     </span>
-                    <span className="font-mono-citation w-5 text-[#9A9286]">
+                    <span className="font-mono-citation w-5 text-[#B5AE9F]">
                       {num}
                     </span>
                     <span className="truncate font-normal">
@@ -244,32 +414,47 @@ export default function Home() {
         </div>
 
         {/* MOBILE EDITORIAL CAPTION & CTA (below 3D canvas, never covering it) */}
-        <div className="border-t border-[rgba(239,234,224,0.12)] bg-[#12100E] px-4 py-5 md:hidden">
-          <div className="font-mono-citation text-[#9A9286]">
-            {selectedCase.benchSize}
+        <div className="border-t border-[rgba(239,234,224,0.12)] bg-[#0e0d0c] px-4 py-5 md:hidden">
+          <div className="font-mono-citation text-[#B5AE9F]">
+            {selectedEditorial.heroEyebrow}
           </div>
-          <h1 className="font-serif-display mt-1.5 text-3xl font-normal leading-[1.08] text-[#EFEAE0]">
-            {cleanCaseTitle(selectedCase.name)}
-          </h1>
-          <p className="mt-1.5 text-xs text-[#9A9286]">
+          <LuminousType
+            as="h1"
+            text={cleanCaseTitle(selectedCase.name)}
+            litColor="#F3ECDD"
+            dimColor="rgba(243, 236, 221, 0.44)"
+            glowColor="rgba(200, 169, 106, 0.34)"
+            spotlightRadius={170}
+            speed={0.58}
+            reducedMotion={reducedMotion}
+            className="font-hero-slab mt-1.5 text-2xl font-black leading-[1.1]"
+          />
+          <div className="my-2.5 h-px w-10 bg-[#C8A96A]/75" />
+          <p className="text-xs text-[#B5AE9F]">
             {selectedCase.citation.split("•")[0].trim()} · {selectedCase.articles}
+          </p>
+          <p className="mt-1 text-xs text-[#D8CFBE]">
+            {selectedEditorial.heroTagline}
           </p>
 
           <div className="mt-4 flex items-center gap-4">
             <Link
               href={`/cases/${selectedCase.slug}`}
-              className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium text-[#12100E]"
+              className="rounded-[3px] bg-[#F3ECDD] px-5 py-2.5 text-xs font-medium text-[#12100E]"
             >
               Enter Hearing
             </Link>
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(239,234,224,0.2)] px-3.5 py-2.5 text-xs font-normal text-[#EFEAE0]"
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(239,234,224,0.2)] px-3.5 py-2.5 text-xs font-normal text-[#F3ECDD]"
             >
-              <ChevronUp className="h-3.5 w-3.5 text-[#C2A26D]" />
+              <ChevronUp className="h-3.5 w-3.5 text-[#C8A96A]" />
               Camera &amp; Cases (0{CASE_LIST.findIndex((c) => c.slug === selectedSlug) + 1})
             </button>
+          </div>
+          <div className="mt-3 font-mono-citation text-[10px] text-[#B5AE9F]/85">
+            Your role: Counsel for the Petitioner
           </div>
         </div>
       </section>
@@ -282,78 +467,112 @@ export default function Home() {
       >
         <div className="flex flex-col justify-between gap-4 border-b border-[rgba(239,234,224,0.14)] pb-6 md:flex-row md:items-end">
           <div>
-            <div className="font-mono-citation text-[#C2A26D]">
-              Selected Archive · Landmark Constitutional Precedents
+            <div className="font-mono-citation text-[#C8A96A]">
+              THE ARCHIVE · FOUR LANDMARK JUDGMENTS
             </div>
-            <h2
+            <KineticText
               id="editorial-cases-heading"
-              className="font-serif-display mt-2 text-3xl font-normal text-[#EFEAE0] sm:text-4xl"
-            >
-              Constitutional Case Index
-            </h2>
+              as="h2"
+              text="Cases That Shaped the Republic"
+              reducedMotion={reducedMotion}
+              className="font-serif-display mt-2 text-3xl font-normal text-[#F3ECDD] sm:text-4xl"
+            />
           </div>
-          <p className="max-w-md text-xs leading-relaxed text-[#9A9286]">
-            Select any precedent to examine primary filings, walk through its illustrated judicial narrative, and test your oral advocacy before the Bench.
+          <p className="max-w-md text-sm leading-[1.65] text-[#B5AE9F]">
+            Study the record. Then stand at the podium and argue it before the Bench.
           </p>
         </div>
 
-        {/* Hairline 2x2 Architectural Grid */}
-        <div className="mt-px grid grid-cols-1 gap-px border border-t-0 border-[rgba(239,234,224,0.14)] bg-[rgba(239,234,224,0.14)] md:grid-cols-2">
+        {/* Dramatic Case Archive 2x2 Grid */}
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           {CASE_LIST.map((item, idx) => {
             const num = `0${idx + 1}`;
+            const editorial = CASE_EDITORIAL[item.slug];
             const isDownloaded = store.profile.offlinePacks.includes(item.slug);
             const rec = store.profile.completedCases[item.slug];
             return (
-              <article
+              <CometCard
                 key={item.slug}
-                className="flex flex-col justify-between bg-[#12100E] p-6 transition hover:bg-[#1B1815] sm:p-8"
+                rotateDepth={8}
+                translateDepth={12}
+                className="h-full"
               >
-                <div>
+                <CardSpotlight
+                  radius={340}
+                  color="#221910"
+                  className="group flex h-full flex-col justify-between p-6 sm:p-8"
+                >
+                <div className="relative z-20">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono-citation text-[#9A9286]">
+                    <span className="font-mono-citation text-[#B5AE9F]">
                       {num} · {item.year} · {item.citation.split("•")[0].trim()}
                     </span>
-                    <span className="font-mono-citation text-[#C2A26D]">
-                      {item.articles}
+                    <span className="font-mono-citation text-[#C8A96A]">
+                      {editorial.cardTag}
                     </span>
                   </div>
 
-                  <h3 className="font-serif-display mt-4 text-2xl font-normal text-[#EFEAE0] sm:text-[28px]">
+                  <h3 className="font-serif-display mt-4 text-2xl font-normal text-[#F3ECDD] sm:text-[28px]">
                     {cleanCaseTitle(item.name)}
                   </h3>
 
-                  <p className="mt-3 text-sm leading-relaxed text-[#9A9286]">
-                    {item.constitutionalBackground}
+                  <p className="mt-3 max-w-[52ch] text-sm leading-[1.65] text-[#B5AE9F]">
+                    {editorial.hook}
                   </p>
+
+                  <div className="mt-5 border-l border-[rgba(200,169,106,0.45)] pl-3.5">
+                    <div className="font-mono-citation text-[10px] text-[#C8A96A]">
+                      Before the Bench
+                    </div>
+                    <p className="font-serif-display mt-1 text-[17px] italic leading-snug text-[#D8CFBE]">
+                      {editorial.beforeBench}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(239,234,224,0.1)] pt-4">
+                <div className="relative z-20 mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(239,234,224,0.1)] pt-4">
                   <Link
                     href={`/cases/${item.slug}`}
-                    className="text-xs font-medium text-[#EFEAE0] underline-offset-4 transition hover:text-[#C2A26D] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F3ECDD] underline-offset-4 transition hover:text-[#C8A96A] hover:underline"
                   >
-                    Enter Hearing →
+                    <span>Argue This Case</span>
+                    <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
+                      →
+                    </span>
                   </Link>
 
-                  <div className="flex items-center gap-4 text-[11px] text-[#9A9286]">
+                  <div className="flex items-center gap-4 text-[11px] text-[#B5AE9F]">
                     {rec && (
-                      <span className="font-mono-citation text-[#C2A26D]">
-                        {rec.bestScore}/4 Verified
+                      <span className="font-mono-citation text-[#C8A96A]">
+                        {rec.bestScore}/{rec.totalQuestions} ({rec.accuracyPct}%)
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={() => store.toggleOfflinePack(item.slug)}
-                      className="font-mono-citation text-[#9A9286] transition hover:text-[#EFEAE0]"
+                      className="font-mono-citation text-[#B5AE9F] transition hover:text-[#C8A96A]"
                     >
-                      {isDownloaded ? "Cached Offline" : "Save Offline"}
+                      {isDownloaded ? "AVAILABLE OFFLINE" : "DOWNLOAD FOR OFFLINE"}
                     </button>
                   </div>
                 </div>
-              </article>
+                </CardSpotlight>
+              </CometCard>
             );
           })}
         </div>
+      </section>
+
+      {/* CONSTITUTIONAL DOCTRINE MAP */}
+      <section
+        id="doctrine-map"
+        aria-label="Constitutional Doctrine Map"
+        className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-8"
+      >
+        <DoctrineMap
+          masteredConcepts={store.profile.masteredConcepts}
+          completedCases={store.profile.completedCases}
+        />
       </section>
 
       {/* ARCHIVAL COLOPHON FOOTER */}
@@ -363,10 +582,10 @@ export default function Home() {
       >
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-xl space-y-1.5">
-            <div className="font-mono-citation text-[#C2A26D]">
+            <div className="font-mono-citation text-[#C8A96A]">
               Archival Notice
             </div>
-            <p className="text-xs leading-relaxed text-[#9A9286]">
+            <p className="text-xs leading-[1.65] text-[#B5AE9F]">
               JurisVerse is a browser-first constitutional simulation. Reconstructed dialogues and scenes are authored for legal education; primary citations reference official Supreme Court Reports.
             </p>
           </div>
@@ -384,7 +603,7 @@ export default function Home() {
               onClick={() => setAuthOpen(true)}
               className="transition hover:text-[#EFEAE0]"
             >
-              {store.profile.isGuest ? "Sign In / Profile" : "Switch Account"}
+              {store.profile.isGuest ? "Local Nickname Profile" : "Switch Scholar"}
             </button>
             <Link href="/privacy" className="transition hover:text-[#EFEAE0]">
               Privacy &amp; Local Storage
@@ -410,7 +629,7 @@ export default function Home() {
             }}
           >
             <div className="flex items-center justify-between border-b border-[rgba(239,234,224,0.14)] pb-3">
-              <span className="font-mono-citation text-[#C2A26D]">
+              <span className="font-mono-citation text-[#C8A96A]">
                 Chamber Controls
               </span>
               <button
@@ -438,8 +657,8 @@ export default function Home() {
                     }}
                     className={`rounded-[3px] border py-2 text-xs font-medium transition ${
                       cameraPreset === cam.id
-                        ? "border-[#C2A26D] bg-[#12100E] text-[#EFEAE0]"
-                        : "border-[rgba(239,234,224,0.14)] text-[#9A9286]"
+                        ? "border-[#C8A96A] bg-[#12100E] text-[#F3ECDD]"
+                        : "border-[rgba(239,234,224,0.14)] text-[#B5AE9F]"
                     }`}
                   >
                     {cam.label}
@@ -468,7 +687,7 @@ export default function Home() {
                       }`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="font-mono-citation text-[#C2A26D]">
+                        <span className="font-mono-citation text-[#C8A96A]">
                           0{idx + 1}
                         </span>
                         <span>{shortIndexTitle(item.shortTitle)}</span>
@@ -489,6 +708,9 @@ export default function Home() {
         open={dossierOpen}
         onClose={() => setDossierOpen(false)}
         profile={store.profile}
+        onOpenReview={() => setReviewOpen(true)}
+        onOpenDiagnostic={(k) => setDiagnosticKind(k)}
+        onOpenSwitchProfile={() => setAuthOpen(true)}
         onClearGuestProgress={store.clearGuestProgress}
       />
 
@@ -496,12 +718,30 @@ export default function Home() {
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         profile={store.profile}
-        onSignIn={store.signIn}
+        allProfiles={store.allProfiles}
+        onSwitchProfile={store.switchProfileById}
         onSignInDemo={store.signInDemo}
-        onSignUp={store.signUp}
-        onResetPassword={store.resetPassword}
+        onCreateProfile={store.createLocalProfile}
         onSwitchGuest={store.switchToGuest}
       />
+
+      <ChambersReviewModal
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        reviewQueue={store.profile.reviewQueue}
+        reviewStreak={store.profile.reviewStreak}
+        onRecordReview={store.recordReviewAnswer}
+      />
+
+      {diagnosticKind && (
+        <DiagnosticTestModal
+          open
+          kind={diagnosticKind}
+          onClose={() => setDiagnosticKind(null)}
+          existingPre={store.profile.analytics.preTest}
+          onSubmit={store.submitDiagnosticTest}
+        />
+      )}
     </div>
   );
 }

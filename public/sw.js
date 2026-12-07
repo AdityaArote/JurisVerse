@@ -1,4 +1,4 @@
-const CACHE_VERSION = "jurisverse-pwa-v1";
+const CACHE_VERSION = "jurisverse-pwa-v3";
 const CORE_SHELL_ASSETS = [
   "/",
   "/privacy",
@@ -10,6 +10,11 @@ const CORE_SHELL_ASSETS = [
   "/icons/icon-512x512.png",
   "/icons/apple-touch-icon.png",
   "/images/courtroom/supreme-court.jpg",
+  "/images/courtroom/bench.jpg",
+  "/images/courtroom/podium.jpg",
+  "/images/courtroom/counsel.jpg",
+  "/images/courtroom/state.jpg",
+  "/images/courtroom/constitution.jpg",
   "/images/textures/ashoka-emblem.jpg",
   "/images/textures/mahogany-panel.jpg",
   "/images/textures/ambedkar-portrait.jpg",

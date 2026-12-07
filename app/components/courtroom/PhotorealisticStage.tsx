@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { CameraPreset } from "@/app/types/case";
-import { BookOpen, Gavel, Landmark, Mic, Scale, Sparkles } from "lucide-react";
+import { BookOpen, Gavel, Landmark, Mic, Scale } from "lucide-react";
 
 interface Hotspot {
   id: string;
@@ -20,79 +20,112 @@ const HOTSPOTS: Hotspot[] = [
     id: "bench",
     preset: "bench",
     label: "Hon’ble Constitution Bench",
-    detail: "Elevated mahogany dais beneath the gilded Lion Capital of Ashoka & ‘Satyameva Jayate’.",
+    detail:
+      "Raised carved Burmese teak dais beneath the gold-leaf Lion Capital of Ashoka and tufted obsidian-leather judicial seats.",
     xPercent: 50,
-    yPercent: 42,
+    yPercent: 54,
     icon: "bench",
   },
   {
-    id: "ambedkar",
+    id: "portrait-left",
     preset: "petitioner",
-    label: "Dr. B.R. Ambedkar Portrait",
-    detail: "Chief Architect of the Constitution of India framing the left marble pier.",
-    xPercent: 11,
-    yPercent: 30,
+    label: "Jurist Portrait — West Pier",
+    detail:
+      "Picture-lit framed portrait of an eminent constitutional jurist overlooking Petitioner Counsel.",
+    xPercent: 33,
+    yPercent: 44,
     icon: "portrait",
   },
   {
-    id: "gandhi",
+    id: "portrait-right",
     preset: "state",
-    label: "Mahatma Gandhi Portrait",
-    detail: "Father of the Nation overlooking the courtroom from the right marble pier.",
-    xPercent: 89,
-    yPercent: 30,
+    label: "Jurist Portrait — East Pier",
+    detail:
+      "Framed judicial portrait flanking the single Indian Tricolour standard and Union of India counsel table.",
+    xPercent: 66,
+    yPercent: 44,
     icon: "portrait",
   },
   {
     id: "podium",
     preset: "podium",
-    label: "Advocate Argument Podium",
-    detail: "Where Senior Counsel address the Bench during oral hearings.",
+    label: "Advocate’s Lectern",
+    detail:
+      "Carved teak argument podium illuminated under a single directional key light during oral hearings.",
     xPercent: 50,
-    yPercent: 64,
+    yPercent: 68,
     icon: "podium",
   },
   {
     id: "petitioner-desk",
     preset: "petitioner",
-    label: "Petitioner’s Counsel Bench",
-    detail: "Counsel advancing Fundamental Rights challenges under Articles 14, 19, 21 & 32.",
-    xPercent: 22,
-    yPercent: 80,
+    label: "Petitioner Counsel Bench",
+    detail:
+      "Emerald-leather inlaid teak tables where Petitioner counsel advance Fundamental Rights challenges.",
+    xPercent: 32,
+    yPercent: 74,
     icon: "petitioner",
   },
   {
     id: "constitution",
     preset: "constitution",
     label: "Constitution of India",
-    detail: "The supreme organic law referenced on counsel tables throughout arguments.",
-    xPercent: 78,
-    yPercent: 84,
+    detail:
+      "Gold-embossed Constitution volume displayed on a carved teak stand inside its spotlit alcove.",
+    xPercent: 68,
+    yPercent: 74,
     icon: "constitution",
   },
 ];
 
-const CAMERA_TRANSFORMS: Record<CameraPreset, { scale: number; originX: number; originY: number }> = {
-  hall: { scale: 1.0, originX: 50, originY: 50 },
-  bench: { scale: 1.55, originX: 50, originY: 36 },
-  podium: { scale: 1.5, originX: 50, originY: 62 },
-  petitioner: { scale: 1.48, originX: 22, originY: 68 },
-  state: { scale: 1.48, originX: 78, originY: 68 },
-  constitution: { scale: 1.72, originX: 79, originY: 85 },
+const VIEW_IMAGES: Record<
+  CameraPreset,
+  { src: string; alt: string; caption: string }
+> = {
+  hall: {
+    src: "/images/courtroom/supreme-court.jpg",
+    alt: "Wide symmetrical view of the carved Burmese teak Supreme Court chamber",
+    caption: "Full Hall • Wide Establishing Perspective",
+  },
+  bench: {
+    src: "/images/courtroom/bench.jpg",
+    alt: "Raised carved Burmese teak judges' bench with tufted black leather chairs and brass lamps",
+    caption: "Constitution Bench • Five-Judge Dais",
+  },
+  podium: {
+    src: "/images/courtroom/podium.jpg",
+    alt: "Carved teak advocate's lectern with brass reading lamp and open brief",
+    caption: "Oral Submissions • Advocate’s Lectern",
+  },
+  petitioner: {
+    src: "/images/courtroom/counsel.jpg",
+    alt: "Over-the-shoulder view across carved teak counsel tables with green leather inlays",
+    caption: "Counsel Row • Petitioner & Briefs",
+  },
+  state: {
+    src: "/images/courtroom/state.jpg",
+    alt: "Union of India counsel desk with State emblem plaque and lit portrait behind",
+    caption: "Union of India • Stage Right Desk",
+  },
+  constitution: {
+    src: "/images/courtroom/constitution.jpg",
+    alt: "Ornate gold-embossed leather Constitution volume on a carved teak stand in a spotlight",
+    caption: "Constitutional Alcove • Primary Charter",
+  },
 };
 
 function renderIcon(kind: Hotspot["icon"]) {
   switch (kind) {
     case "bench":
-      return <Gavel className="h-3.5 w-3.5" />;
+      return <Gavel className="h-3 w-3" />;
     case "podium":
-      return <Mic className="h-3.5 w-3.5" />;
+      return <Mic className="h-3 w-3" />;
     case "constitution":
-      return <BookOpen className="h-3.5 w-3.5" />;
+      return <BookOpen className="h-3 w-3" />;
     case "portrait":
-      return <Landmark className="h-3.5 w-3.5" />;
+      return <Landmark className="h-3 w-3" />;
     default:
-      return <Scale className="h-3.5 w-3.5" />;
+      return <Scale className="h-3 w-3" />;
   }
 }
 
@@ -112,82 +145,83 @@ export function PhotorealisticStage({
   const [activeHotspot, setActiveHotspot] = useState<Hotspot | null>(null);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
 
-  const cam = CAMERA_TRANSFORMS[preset];
+  const view = VIEW_IMAGES[preset];
+  const isHall = preset === "hall";
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-[#120b07] select-none"
+      className="relative h-full w-full overflow-hidden bg-[#12100E] select-none"
       onMouseMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        setParallax({ x: nx * -10, y: ny * -6 });
+        setParallax({ x: nx * -8, y: ny * -5 });
       }}
       onMouseLeave={() => setParallax({ x: 0, y: 0 })}
     >
-      {/* Zooming & Parallax Photorealistic Courtroom Backdrop */}
+      {/* Subtle Parallax Architectural View Plate */}
       <div
         className="relative h-full w-full transition-transform duration-700 ease-out"
         style={{
-          transformOrigin: `${cam.originX}% ${cam.originY}%`,
-          transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0) scale(${cam.scale})`,
+          transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0) scale(1.03)`,
         }}
       >
         <Image
-          src="/images/courtroom/supreme-court.jpg"
-          alt="Photorealistic Supreme Court of India courtroom interior"
+          key={view.src}
+          src={view.src}
+          alt={view.alt}
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 65vw"
-          className="object-cover object-center"
+          sizes="(max-width: 1024px) 100vw, 75vw"
+          className="object-cover object-center transition-opacity duration-500"
           draggable={false}
         />
 
-        {/* Warm Ambient Vignette */}
+        {/* Museum Nocturne Edge Vignette */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(circle at 50% 42%, rgba(255,214,145,0.06) 0%, rgba(10,14,24,0.45) 100%)",
+              "radial-gradient(circle at 50% 44%, rgba(255,212,145,0.04) 0%, rgba(18,16,14,0.52) 100%)",
           }}
         />
 
-        {/* Interactive Architectural & Legal Hotspots */}
-        {HOTSPOTS.map((spot) => {
-          const isSelected = activeHotspot?.id === spot.id;
-          return (
-            <button
-              key={spot.id}
-              type="button"
-              onClick={() => {
-                setActiveHotspot(isSelected ? null : spot);
-                onSelectPreset(spot.preset);
-              }}
-              style={{ left: `${spot.xPercent}%`, top: `${spot.yPercent}%` }}
-              aria-label={spot.label}
-              className={`group absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md transition-all duration-200 ${
-                isSelected
-                  ? "z-20 scale-105 border-[#e7c270] bg-[#0e2444]/95 text-[#f9e3a8] shadow-lg"
-                  : "z-10 border-[#e7c270]/60 bg-[#1a1009]/75 text-amber-50 hover:scale-105 hover:border-[#e7c270] hover:bg-[#0e2444]/90"
-              }`}
-            >
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#c99d48] text-[#1a1009]">
-                {renderIcon(spot.icon)}
-              </span>
-              <span className="hidden md:inline whitespace-nowrap">{spot.label}</span>
-            </button>
-          );
-        })}
+        {/* Architectural Hotspots visible in Wide Establishing View */}
+        {isHall &&
+          HOTSPOTS.map((spot) => {
+            const isSelected = activeHotspot?.id === spot.id;
+            return (
+              <button
+                key={spot.id}
+                type="button"
+                onClick={() => {
+                  setActiveHotspot(isSelected ? null : spot);
+                  onSelectPreset(spot.preset);
+                }}
+                style={{ left: `${spot.xPercent}%`, top: `${spot.yPercent}%` }}
+                aria-label={spot.label}
+                className={`group absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-[3px] border px-2 py-1 text-[11px] font-normal backdrop-blur-md transition-all duration-200 ${
+                  isSelected
+                    ? "z-20 border-[#C2A26D] bg-[#12100E]/95 text-[#EFEAE0]"
+                    : "z-10 border-[rgba(239,234,224,0.22)] bg-[#12100E]/78 text-[#EFEAE0] hover:border-[#C2A26D]/80"
+                }`}
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-[2px] border border-[#C2A26D]/50 bg-[#1B1815] text-[#C2A26D]">
+                  {renderIcon(spot.icon)}
+                </span>
+                <span className="hidden md:inline whitespace-nowrap">{spot.label}</span>
+              </button>
+            );
+          })}
       </div>
 
-      {/* Bottom Caption & Active Hotspot Detail */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-gradient-to-t from-[#090d16]/90 via-[#090d16]/45 to-transparent p-4 pt-10 sm:flex-row sm:items-end sm:justify-between">
+      {/* Bottom Editorial Caption & Reset Trigger */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-gradient-to-t from-[#12100E]/92 via-[#12100E]/55 to-transparent p-4 pb-12 pt-10 sm:flex-row sm:items-end sm:justify-between">
         <div className="pointer-events-auto max-w-xl">
           {activeHotspot ? (
-            <div className="rounded-xl border border-[#c99d48]/50 bg-[#0b1c36]/90 px-3.5 py-2.5 text-white backdrop-blur-md shadow-xl">
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#e7c270]">
-                  <Sparkles className="h-3.5 w-3.5" />
+            <div className="rounded-[3px] border border-[rgba(194,162,109,0.45)] bg-[#12100E]/92 px-3.5 py-2.5 text-[#EFEAE0] backdrop-blur-md">
+              <div className="flex items-center justify-between gap-4">
+                <span className="font-mono-citation text-[#C2A26D]">
                   {activeHotspot.label}
                 </span>
                 <button
@@ -196,30 +230,30 @@ export function PhotorealisticStage({
                     setActiveHotspot(null);
                     onSelectPreset("hall");
                   }}
-                  className="text-[11px] font-semibold text-slate-300 hover:text-white"
+                  className="text-[11px] text-[#9A9286] underline-offset-4 hover:text-[#EFEAE0] hover:underline"
                 >
-                  Reset Zoom
+                  Full Hall
                 </button>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-200">
+              <p className="mt-1 text-xs leading-relaxed text-[#9A9286]">
                 {activeHotspot.detail}
               </p>
             </div>
           ) : (
-            <div className="inline-flex flex-col rounded-xl border border-[#c99d48]/35 bg-[#120b07]/75 px-3.5 py-2 text-amber-50 backdrop-blur-md">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#e7c270]">
-                Supreme Court of India • Virtual Chamber
+            <div className="inline-flex flex-col rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E]/82 px-3.5 py-2 text-[#EFEAE0] backdrop-blur-md">
+              <span className="font-mono-citation text-[#C2A26D]">
+                {view.caption}
               </span>
-              <span className="font-serif-display text-sm font-semibold sm:text-base">
+              <span className="font-serif-display mt-0.5 text-base font-normal sm:text-lg">
                 {caseTitle}
               </span>
-              <span className="text-[11px] text-amber-100/75">{citation}</span>
+              <span className="text-[11px] text-[#9A9286]">{citation}</span>
             </div>
           )}
         </div>
 
-        <span className="hidden text-[11px] font-medium text-amber-100/75 sm:inline">
-          Click any courtroom marker or camera preset to inspect
+        <span className="hidden font-mono-citation text-[10px] text-[#9A9286] sm:inline">
+          {isHall ? "Select marker to inspect" : "Choose Full Hall or camera preset below"}
         </span>
       </div>
     </div>

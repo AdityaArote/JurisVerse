@@ -8,9 +8,9 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
-  Gamepad2,
   Gavel,
   LayoutGrid,
+  Lock,
   MapPin,
   Scale,
   Square,
@@ -20,6 +20,7 @@ import {
 
 interface StoryboardStageProps {
   caseItem: LandmarkCase;
+  judgmentRevealed: boolean;
   visitedScenes: number[];
   onVisitScene: (sceneNumber: number) => void;
   onFocusCamera: (preset: CameraPreset) => void;
@@ -36,27 +37,27 @@ function HeaderBadge({ panel }: { panel: StoryPanel }) {
   const tone = panel.titleTone || "gold";
   const classes =
     tone === "navy"
-      ? "bg-gradient-to-r from-[#173663] to-[#264f8a] text-white border-[#89a9da]"
+      ? "border-[rgba(239,234,224,0.28)] bg-[#12100E]/92 text-[#EFEAE0]"
       : tone === "crimson"
-        ? "bg-gradient-to-r from-[#6b2019] to-[#8f2e24] text-white border-[#dca195]"
-        : tone === "purple"
-          ? "bg-gradient-to-r from-[#523488] to-[#7451b5] text-white border-[#c3aee9]"
-          : "bg-gradient-to-r from-[#f3d184] to-[#dfb155] text-[#1c1309] border-[#785721]";
+      ? "border-[rgba(181,90,74,0.55)] bg-[#1B1815]/92 text-[#e6b8af]"
+      : tone === "purple"
+      ? "border-[rgba(194,162,109,0.5)] bg-[#12100E]/92 text-[#C2A26D]"
+      : "border-[rgba(194,162,109,0.55)] bg-[#12100E]/92 text-[#C2A26D]";
 
   const icon =
     panel.sceneNumber === 1 ? (
-      <MapPin className="h-3.5 w-3.5 shrink-0" />
+      <MapPin className="h-3 w-3 shrink-0" />
     ) : panel.panelType === "questions" ? (
-      <Scale className="h-3.5 w-3.5 shrink-0" />
+      <Scale className="h-3 w-3 shrink-0" />
     ) : panel.panelType === "takeaway" ? (
-      <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
+      <BookOpenCheck className="h-3 w-3 shrink-0" />
     ) : (
-      <Gavel className="h-3.5 w-3.5 shrink-0" />
+      <Gavel className="h-3 w-3 shrink-0" />
     );
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold shadow-md ${classes}`}
+      className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono-citation text-[10px] backdrop-blur-sm ${classes}`}
     >
       {icon}
       <span>{panel.title || panel.sceneLabel}</span>
@@ -80,8 +81,11 @@ function PanelCard({
     return (
       <article
         onClick={onSelect}
-        className={`parchment-card flex h-full cursor-pointer flex-col justify-between rounded-xl p-4 transition hover:-translate-y-0.5 ${isSpeaking ? "ring-2 ring-[#177f7f]" : ""
-          }`}
+        className={`flex h-full cursor-pointer flex-col justify-between rounded-[4px] border bg-[#12100E] p-4 transition hover:border-[rgba(194,162,109,0.45)] ${
+          isSpeaking
+            ? "border-[#C2A26D] ring-1 ring-[#C2A26D]"
+            : "border-[rgba(239,234,224,0.14)]"
+        }`}
       >
         <div>
           <div className="flex items-center justify-between gap-2">
@@ -93,25 +97,29 @@ function PanelCard({
                 onSpeak();
               }}
               aria-label={`Listen to ${panel.sceneLabel}`}
-              className="rounded-full border border-[#b89b68] bg-white/80 p-1.5 text-[#172030] hover:bg-white"
+              className="rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#1B1815] p-1.5 text-[#EFEAE0] transition hover:border-[#C2A26D]"
             >
-              {isSpeaking ? <VolumeX className="h-3.5 w-3.5 text-[#a32822]" /> : <Volume2 className="h-3.5 w-3.5" />}
+              {isSpeaking ? (
+                <VolumeX className="h-3.5 w-3.5 text-[#C2A26D]" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" />
+              )}
             </button>
           </div>
-          <ul className="mt-3.5 space-y-2.5 text-sm leading-snug text-[#1e1913]">
+          <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#EFEAE0]/90">
             {(panel.bullets || []).map((bullet, idx) => (
-              <li key={idx} className="flex items-start gap-2 font-medium">
+              <li key={idx} className="flex items-start gap-2 font-normal">
                 {isHolding ? (
-                  <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#1c6f46]" />
+                  <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2A26D]" />
                 ) : (
-                  <span className="mt-1 text-xs text-[#261b14]">▲</span>
+                  <span className="mt-0.5 text-[10px] text-[#C2A26D]">▸</span>
                 )}
                 <span>{bullet}</span>
               </li>
             ))}
           </ul>
         </div>
-        <div className="mt-3 text-[11px] font-semibold text-[#6a5738]">
+        <div className="mt-4 border-t border-[rgba(239,234,224,0.1)] pt-2.5 font-mono-citation text-[10px] text-[#9A9286]">
           {isHolding ? "Binding Constitutional Ratio" : "Core Constitutional Inquiry"}
         </div>
       </article>
@@ -122,8 +130,11 @@ function PanelCard({
     return (
       <article
         onClick={onSelect}
-        className={`flex h-full cursor-pointer flex-col justify-between rounded-xl border-2 border-[#392266] bg-gradient-to-br from-[#f8f5ff] via-[#efe8ff] to-[#e4d8ff] p-4 shadow-lg transition hover:-translate-y-0.5 ${isSpeaking ? "ring-2 ring-[#177f7f]" : ""
-          }`}
+        className={`flex h-full cursor-pointer flex-col justify-between rounded-[4px] border bg-[#12100E] p-4 transition hover:border-[#C2A26D]/60 ${
+          isSpeaking
+            ? "border-[#C2A26D] ring-1 ring-[#C2A26D]"
+            : "border-[rgba(194,162,109,0.4)]"
+        }`}
       >
         <div>
           <div className="flex items-center justify-between gap-2">
@@ -134,19 +145,23 @@ function PanelCard({
                 e.stopPropagation();
                 onSpeak();
               }}
-              aria-label="Listen to Game Takeaway"
-              className="rounded-full border border-[#7451b5]/40 bg-white p-1.5 text-[#392266] hover:bg-purple-50"
+              aria-label="Listen to Takeaway"
+              className="rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#1B1815] p-1.5 text-[#EFEAE0] transition hover:border-[#C2A26D]"
             >
-              {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+              {isSpeaking ? (
+                <VolumeX className="h-3.5 w-3.5 text-[#C2A26D]" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" />
+              )}
             </button>
           </div>
-          <p className="mt-4 text-sm font-bold leading-relaxed text-[#21173b]">
+          <p className="font-serif-display mt-4 text-lg font-normal leading-relaxed text-[#EFEAE0]">
             {panel.dialogue}
           </p>
         </div>
-        <div className="mt-4 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#523488]">
+        <div className="mt-4 flex items-center gap-1.5 border-t border-[rgba(239,234,224,0.1)] pt-2.5 font-mono-citation text-[10px] text-[#C2A26D]">
           <BookOpenCheck className="h-3.5 w-3.5" />
-          Constitutional Takeaway
+          Constitutional Principle
         </div>
       </article>
     );
@@ -155,8 +170,9 @@ function PanelCard({
   return (
     <article
       onClick={onSelect}
-      className={`comic-panel group relative flex min-h-[240px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl transition hover:-translate-y-0.5 ${isSpeaking ? "ring-2 ring-[#177f7f]" : ""
-        }`}
+      className={`comic-panel group relative flex min-h-[250px] cursor-pointer flex-col justify-between overflow-hidden rounded-[4px] transition ${
+        isSpeaking ? "ring-1 ring-[#C2A26D]" : ""
+      }`}
     >
       <Image
         src={panel.imageSrc}
@@ -165,14 +181,13 @@ function PanelCard({
         sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"
         className="object-cover object-center transition duration-500 group-hover:scale-105"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/80" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#12100E]/70 via-[#12100E]/20 to-[#12100E]/88" />
 
-      {/* Top Strip */}
       <div className="relative z-10 flex items-start justify-between gap-2 p-2.5">
         <div>
           <HeaderBadge panel={panel} />
           {panel.location && (
-            <div className="mt-1 inline-block rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-amber-100 backdrop-blur-sm">
+            <div className="mt-1.5 inline-block rounded-[2px] border border-[rgba(239,234,224,0.16)] bg-[#12100E]/85 px-2 py-0.5 font-mono-citation text-[9px] text-[#9A9286] backdrop-blur-sm">
               {panel.location}
             </div>
           )}
@@ -184,44 +199,47 @@ function PanelCard({
             onSpeak();
           }}
           aria-label={`Narrate ${panel.sceneLabel}`}
-          className="rounded-full border border-white/30 bg-black/60 p-1.5 text-white backdrop-blur-sm hover:bg-[#177f7f]"
+          className="rounded-[3px] border border-[rgba(239,234,224,0.22)] bg-[#12100E]/80 p-1.5 text-[#EFEAE0] backdrop-blur-sm transition hover:border-[#C2A26D] hover:text-[#C2A26D]"
         >
-          {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+          {isSpeaking ? (
+            <VolumeX className="h-3.5 w-3.5 text-[#C2A26D]" />
+          ) : (
+            <Volume2 className="h-3.5 w-3.5" />
+          )}
         </button>
       </div>
 
-      {/* Dialogue Speech Bubbles / Outcome Box */}
       <div className="relative z-10 space-y-2 p-3">
         {panel.dialogue && panel.panelType !== "outcome" && (
           <div className="speech-bubble px-3 py-2 text-xs leading-snug">
             {panel.speaker && (
-              <span className="block text-[10px] font-extrabold uppercase tracking-wide text-[#0e2444]">
+              <span className="font-mono-citation mb-0.5 block text-[9px] text-[#C2A26D]">
                 {panel.speaker}
               </span>
             )}
-            <span className="font-semibold">{panel.dialogue}</span>
+            <span className="font-normal text-[#EFEAE0]">{panel.dialogue}</span>
           </div>
         )}
 
         {panel.secondaryDialogue && (
           <div className="speech-bubble speech-bubble-right ml-auto max-w-[92%] px-3 py-2 text-xs leading-snug">
             {panel.secondarySpeaker && (
-              <span className="block text-[10px] font-extrabold uppercase tracking-wide text-[#a32822]">
+              <span className="font-mono-citation mb-0.5 block text-[9px] text-[#C2A26D]">
                 {panel.secondarySpeaker}
               </span>
             )}
-            <span className="font-semibold">{panel.secondaryDialogue}</span>
+            <span className="font-normal text-[#EFEAE0]">{panel.secondaryDialogue}</span>
           </div>
         )}
 
         {panel.panelType === "outcome" && (
-          <div className="rounded-lg border border-[#e7c270]/50 bg-[#0b1526]/85 p-3 text-xs leading-relaxed text-amber-50 backdrop-blur-sm">
+          <div className="rounded-[3px] border border-[rgba(194,162,109,0.45)] bg-[#12100E]/92 p-3 text-xs leading-relaxed text-[#EFEAE0] backdrop-blur-sm">
             {panel.dialogue}
           </div>
         )}
 
         {!panel.dialogue && panel.calloutBadge && (
-          <div className="inline-block rounded-lg border border-[#e7c270]/60 bg-[#07152b]/85 px-2.5 py-1 text-xs font-bold text-[#f9e3a8]">
+          <div className="inline-block rounded-[2px] border border-[rgba(194,162,109,0.5)] bg-[#12100E]/90 px-2.5 py-1 font-mono-citation text-[10px] text-[#C2A26D]">
             {panel.calloutBadge}
           </div>
         )}
@@ -232,6 +250,7 @@ function PanelCard({
 
 export function StoryboardStage({
   caseItem,
+  judgmentRevealed,
   visitedScenes,
   onVisitScene,
   onFocusCamera,
@@ -242,12 +261,19 @@ export function StoryboardStage({
   const [activeScene, setActiveScene] = useState<1 | 2 | 3>(1);
   const [guidedIndex, setGuidedIndex] = useState(0);
 
-  useEffect(() => {
-    onVisitScene(activeScene);
-  }, [activeScene, onVisitScene]);
+  // Step 1: Never reveal Scene 3 (Judgment & Principle) before Predict + Argue!
+  const visiblePanels = judgmentRevealed
+    ? caseItem.storyboard
+    : caseItem.storyboard.filter((p) => p.sceneNumber !== 3);
 
-  const panelsInScene = caseItem.storyboard.filter((p) => p.sceneNumber === activeScene);
-  const activeGuidedPanel = caseItem.storyboard[guidedIndex] || caseItem.storyboard[0];
+  useEffect(() => {
+    if (activeScene !== 3 || judgmentRevealed) {
+      onVisitScene(activeScene);
+    }
+  }, [activeScene, judgmentRevealed, onVisitScene]);
+
+  const panelsInScene = visiblePanels.filter((p) => p.sceneNumber === activeScene);
+  const activeGuidedPanel = visiblePanels[guidedIndex] || visiblePanels[0];
 
   const handleSelectPanel = (panel: StoryPanel) => {
     onFocusCamera(panel.cameraPreset);
@@ -255,55 +281,61 @@ export function StoryboardStage({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dcd2be] pb-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(239,234,224,0.14)] pb-5">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-[#a32822]">
-            Stage 2 • Visual-Novel Storyboard & Audio Narration
+          <span className="font-mono-citation text-[#C2A26D]">
+            Stage 02 · Visual Storyboard &amp; Audio Narration
           </span>
-          <h2 className="font-serif-display mt-0.5 text-2xl font-bold text-[#0e2444]">
-            {caseItem.shortTitle} — Case Storyboard
+          <h2 className="font-serif-display mt-1 text-2xl font-normal tracking-[-0.02em] text-[#EFEAE0] sm:text-3xl">
+            {caseItem.shortTitle} — Case Plates
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#dcd2be] bg-[#f3ecdc] p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${viewMode === "grid" ? "bg-[#0e2444] text-white" : "text-[#0e2444]"
-                }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              Comic Board
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("guided")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${viewMode === "guided" ? "bg-[#0e2444] text-white" : "text-[#0e2444]"
-                }`}
-            >
-              <Square className="h-3.5 w-3.5" />
-              Panel-by-Panel
-            </button>
-          </div>
+        <div className="inline-flex rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode("grid")}
+            className={`inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-xs font-medium transition ${
+              viewMode === "grid"
+                ? "bg-[#EFEAE0] text-[#12100E]"
+                : "text-[#9A9286] hover:text-[#EFEAE0]"
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            All Plates
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setGuidedIndex(0);
+              setViewMode("guided");
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-xs font-medium transition ${
+              viewMode === "guided"
+                ? "bg-[#EFEAE0] text-[#12100E]"
+                : "text-[#9A9286] hover:text-[#EFEAE0]"
+            }`}
+          >
+            <Square className="h-3.5 w-3.5" />
+            Panel-by-Panel
+          </button>
         </div>
       </div>
 
       {viewMode === "grid" ? (
         <>
-          {/* Scene Filter Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               {([1, 2, 3] as const).map((num) => {
                 const visited = visitedScenes.includes(num);
+                const sealed = num === 3 && !judgmentRevealed;
                 const label =
                   num === 1
-                    ? "Scene 1: The Conflict"
+                    ? "Scene 01 · The Conflict"
                     : num === 2
-                      ? "Scene 2: In the Supreme Court"
-                      : "Scene 3: Judgment & Takeaway";
+                    ? "Scene 02 · Before the Bench"
+                    : "Scene 03 · Judgment & Principle";
                 return (
                   <button
                     key={num}
@@ -312,72 +344,91 @@ export function StoryboardStage({
                       narration.stop();
                       setActiveScene(num);
                     }}
-                    className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${activeScene === num
-                      ? "border-[#c99d48] bg-[#0e2444] text-[#f9e3a8] shadow"
-                      : "border-[#dcd2be] bg-white text-[#172030] hover:bg-[#f6f0e2]"
-                      }`}
+                    className={`inline-flex items-center gap-1.5 rounded-[3px] border px-3.5 py-2 text-xs font-medium transition ${
+                      activeScene === num
+                        ? "border-[#C2A26D] bg-[#12100E] text-[#EFEAE0]"
+                        : "border-[rgba(239,234,224,0.14)] bg-[#12100E]/50 text-[#9A9286] hover:border-[rgba(239,234,224,0.28)] hover:text-[#EFEAE0]"
+                    }`}
                   >
-                    {visited ? "✓ " : ""}
+                    {sealed && <Lock className="h-3 w-3 text-[#C2A26D]" />}
+                    {!sealed && visited ? "✓ " : ""}
                     {label}
                   </button>
                 );
               })}
             </div>
 
-            {narration.supported && (
+            {narration.supported && panelsInScene.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
                   const combined = panelsInScene.map((p) => p.narration).join(" ");
                   narration.speak(combined, `scene-${activeScene}`);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#177f7f] bg-[#e9f6f6] px-3.5 py-2 text-xs font-bold text-[#0f5c5c] hover:bg-[#d7efef]"
+                className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(194,162,109,0.45)] bg-[#12100E] px-3.5 py-2 text-xs font-medium text-[#C2A26D] transition hover:bg-[#C2A26D] hover:text-[#12100E]"
               >
                 {narration.speakingId === `scene-${activeScene}` ? (
                   <>
-                    <VolumeX className="h-4 w-4" /> Stop Scene Narration
+                    <VolumeX className="h-3.5 w-3.5" /> Stop Scene Narration
                   </>
                 ) : (
                   <>
-                    <Volume2 className="h-4 w-4" /> Narrate Scene {activeScene}
+                    <Volume2 className="h-3.5 w-3.5" /> Narrate Scene {activeScene}
                   </>
                 )}
               </button>
             )}
           </div>
 
-          {/* Multi-panel Comic Grid */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {panelsInScene.map((panel) => (
-              <PanelCard
-                key={panel.id}
-                panel={panel}
-                isSpeaking={narration.speakingId === panel.id}
-                onSelect={() => handleSelectPanel(panel)}
-                onSpeak={() => narration.speak(panel.narration, panel.id)}
-              />
-            ))}
-          </div>
+          {activeScene === 3 && !judgmentRevealed ? (
+            <div className="rounded-[4px] border border-[rgba(194,162,109,0.45)] bg-[#12100E] p-8 text-center">
+              <Lock className="mx-auto h-8 w-8 text-[#C2A26D]" />
+              <h3 className="font-serif-display mt-3 text-2xl text-[#EFEAE0]">
+                Judgment Sealed Until You Predict &amp; Argue
+              </h3>
+              <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-[#9A9286]">
+                To build real constitutional reasoning, Scene 3 remains sealed until you commit to a pre-ruling prediction in Stage 3 and argue before the Bench in Stage 4.
+              </p>
+              <button
+                type="button"
+                onClick={onContinue}
+                className="mt-5 rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium text-[#12100E] transition hover:bg-[#C2A26D]"
+              >
+                Proceed to Predict &amp; Counsel Brief →
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {panelsInScene.map((panel) => (
+                <PanelCard
+                  key={panel.id}
+                  panel={panel}
+                  isSpeaking={narration.speakingId === panel.id}
+                  onSelect={() => handleSelectPanel(panel)}
+                  onSpeak={() => narration.speak(panel.narration, panel.id)}
+                />
+              ))}
+            </div>
+          )}
 
-          {/* Scene Navigation Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(239,234,224,0.1)] pt-4">
             <div className="flex items-center gap-2">
               {activeScene > 1 && (
                 <button
                   type="button"
                   onClick={() => setActiveScene((activeScene - 1) as 1 | 2 | 3)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#dcd2be] bg-white px-4 py-2 text-xs font-bold text-[#0e2444]"
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[rgba(239,234,224,0.18)] bg-[#12100E] px-4 py-2 text-xs font-medium text-[#EFEAE0] transition hover:border-[#C2A26D]"
                 >
-                  <ChevronLeft className="h-4 w-4" /> Previous Scene
+                  <ChevronLeft className="h-3.5 w-3.5" /> Previous Scene
                 </button>
               )}
-              {activeScene < 3 && (
+              {activeScene < 2 && (
                 <button
                   type="button"
                   onClick={() => setActiveScene((activeScene + 1) as 1 | 2 | 3)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#0e2444] px-4 py-2 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-[rgba(239,234,224,0.22)] bg-[#12100E] px-4 py-2 text-xs font-medium text-[#EFEAE0] transition hover:border-[#C2A26D]"
                 >
-                  Next Scene <ChevronRight className="h-4 w-4" />
+                  Next Scene <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
@@ -385,24 +436,25 @@ export function StoryboardStage({
             <button
               type="button"
               onClick={onContinue}
-              className="rounded-xl bg-[#177f7f] px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-[#126868]"
+              className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D]"
             >
-              Examine Counsel Arguments →
+              Proceed to Predict &amp; Submissions →
             </button>
           </div>
         </>
       ) : (
-        /* Guided Panel-by-Panel Reader */
         <div className="space-y-4">
           <div className="mx-auto max-w-2xl">
             <PanelCard
               panel={activeGuidedPanel}
               isSpeaking={narration.speakingId === activeGuidedPanel.id}
               onSelect={() => handleSelectPanel(activeGuidedPanel)}
-              onSpeak={() => narration.speak(activeGuidedPanel.narration, activeGuidedPanel.id)}
+              onSpeak={() =>
+                narration.speak(activeGuidedPanel.narration, activeGuidedPanel.id)
+              }
             />
           </div>
-          <div className="mx-auto max-w-2xl rounded-xl border border-[#dcd2be] bg-[#faf4e6] p-3.5 text-sm leading-relaxed text-[#172030]">
+          <div className="mx-auto max-w-2xl rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-4 text-sm leading-relaxed text-[#EFEAE0]/90">
             {activeGuidedPanel.narration}
           </div>
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
@@ -412,34 +464,35 @@ export function StoryboardStage({
               onClick={() => {
                 const next = Math.max(0, guidedIndex - 1);
                 setGuidedIndex(next);
-                handleSelectPanel(caseItem.storyboard[next]);
+                handleSelectPanel(visiblePanels[next]);
               }}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#dcd2be] bg-white px-4 py-2 text-xs font-bold text-[#0e2444] disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-[3px] border border-[rgba(239,234,224,0.18)] bg-[#12100E] px-4 py-2 text-xs font-medium text-[#EFEAE0] disabled:opacity-40"
             >
-              <ChevronLeft className="h-4 w-4" /> Previous Panel
+              <ChevronLeft className="h-3.5 w-3.5" /> Previous Plate
             </button>
-            <span className="text-xs font-bold text-[#5a6578]">
-              Panel {guidedIndex + 1} of {caseItem.storyboard.length}
+            <span className="font-mono-citation text-[10px] text-[#9A9286]">
+              Plate {guidedIndex + 1} of {visiblePanels.length}
+              {!judgmentRevealed && " (Scene 3 sealed)"}
             </span>
-            {guidedIndex < caseItem.storyboard.length - 1 ? (
+            {guidedIndex < visiblePanels.length - 1 ? (
               <button
                 type="button"
                 onClick={() => {
-                  const next = Math.min(caseItem.storyboard.length - 1, guidedIndex + 1);
+                  const next = Math.min(visiblePanels.length - 1, guidedIndex + 1);
                   setGuidedIndex(next);
-                  handleSelectPanel(caseItem.storyboard[next]);
+                  handleSelectPanel(visiblePanels[next]);
                 }}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#0e2444] px-4 py-2 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1 rounded-[3px] bg-[#EFEAE0] px-4 py-2 text-xs font-medium text-[#12100E] transition hover:bg-[#C2A26D]"
               >
-                Next Panel <ChevronRight className="h-4 w-4" />
+                Next Plate <ChevronRight className="h-3.5 w-3.5" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onContinue}
-                className="rounded-xl bg-[#177f7f] px-5 py-2 text-xs font-bold text-white"
+                className="rounded-[3px] bg-[#EFEAE0] px-5 py-2 text-xs font-medium text-[#12100E] transition hover:bg-[#C2A26D]"
               >
-                Continue to Arguments →
+                Proceed to Predict &amp; Submissions →
               </button>
             )}
           </div>

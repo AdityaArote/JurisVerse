@@ -3,18 +3,54 @@
 import { useCallback, useEffect, useState } from "react";
 import { CASES } from "@/app/data/cases";
 import type {
+  AssessmentAnswerRecord,
   CaseSessionProgress,
   CaseSlug,
+  ConceptTag,
+  ConfidenceLevel,
+  LearningMode,
+  LearningStage,
+  ReviewCardItem,
   RoleType,
+  RubricGradeResult,
+  StudentAnalytics,
   StudentProfile,
 } from "@/app/types/case";
 
-const USERS_KEY = "jurisverse_users_v3";
-const SESSION_KEY = "jurisverse_session_v3";
+const USERS_KEY = "jurisverse_users_v4";
+const LEGACY_USERS_KEY = "jurisverse_users_v3";
+const SESSION_KEY = "jurisverse_session_v4";
 
-export const DEMO_EMAIL = "arjun.sharma@nludelhi.ac.in";
-export const DEMO_PASS = "Juris2026!";
-export const GUEST_EMAIL = "guest@jurisverse.local";
+export const DEMO_ID = "arjun_sharma";
+export const GUEST_ID = "guest_scholar";
+
+const LEITNER_INTERVAL_DAYS: Record<1 | 2 | 3 | 4, number> = {
+  1: 1,
+  2: 3,
+  3: 7,
+  4: 21,
+};
+
+function addDaysIso(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString();
+}
+
+function emptyAnalytics(): StudentAnalytics {
+  return {
+    totalQuestionsAnswered: 0,
+    totalCorrect: 0,
+    totalTimeMs: 0,
+    confidentCorrect: 0,
+    confidentWrong: 0,
+    unsureCorrect: 0,
+    unsureWrong: 0,
+    stageVisits: {},
+    preTest: null,
+    postTest: null,
+  };
+}
 
 export function emptyCaseProgress(): CaseSessionProgress {
   return {
@@ -22,66 +58,166 @@ export function emptyCaseProgress(): CaseSessionProgress {
     collectedExhibits: [],
     visitedScenes: [],
     theoryChoices: {},
+    prediction: null,
     judgmentRevealed: false,
+    reArgueRequired: false,
+    persuasionScore: 50,
     selectedRole: null,
     roleAnswerIndex: null,
+    authorityPicks: {},
     writtenArgument: "",
-    quizAnswers: {},
-    quizCompleted: false,
+    rubricGrade: null,
+    assessmentQuestionIds: [],
+    assessmentAnswers: {},
+    assessmentCompleted: false,
   };
 }
 
 function createGuestProfile(): StudentProfile {
   return {
-    email: GUEST_EMAIL,
-    name: "Guest Scholar",
+    id: GUEST_ID,
+    nickname: "Guest Scholar",
     institution: "Open Constitutional Simulation",
-    password: "",
     isGuest: true,
+    preferredMode: "learn",
     xp: 0,
     badges: [],
+    masteredConcepts: [],
     offlinePacks: ["maneka", "ratlam"],
     offlineMode: false,
+    reviewQueue: [],
+    reviewStreak: 0,
+    lastReviewDate: null,
     completedCases: {},
     caseProgress: {},
+    analytics: emptyAnalytics(),
   };
 }
 
 function createDemoProfile(): StudentProfile {
   return {
-    email: DEMO_EMAIL,
-    name: "Arjun Sharma",
+    id: DEMO_ID,
+    nickname: "Arjun Sharma",
     institution: "National Law University, Delhi",
-    password: DEMO_PASS,
     isGuest: false,
-    xp: 135,
+    preferredMode: "learn",
+    xp: 195,
     badges: ["Fair Procedure Scholar"],
+    masteredConcepts: ["art14", "art19", "art21", "natural_justice", "procedural_fairness"],
     offlinePacks: ["maneka", "ratlam"],
     offlineMode: false,
+    reviewQueue: [
+      {
+        id: "maneka::mg-q7",
+        caseSlug: "maneka",
+        questionId: "mg-q7",
+        conceptTags: ["art14", "art19", "art21", "natural_justice"],
+        box: 1,
+        nextReviewAt: new Date(Date.now() - 3600_000).toISOString(),
+        timesWrong: 1,
+        misconceptionFlagged: true,
+      },
+      {
+        id: "kesavananda::kb-q9",
+        caseSlug: "kesavananda",
+        questionId: "kb-q9",
+        conceptTags: ["basic_structure"],
+        box: 1,
+        nextReviewAt: new Date(Date.now() - 3600_000).toISOString(),
+        timesWrong: 1,
+        misconceptionFlagged: false,
+      },
+    ],
+    reviewStreak: 2,
+    lastReviewDate: null,
     completedCases: {
       maneka: {
         stars: 4,
-        bestScore: 4,
-        xpEarned: 135,
+        bestScore: 9,
+        totalQuestions: 10,
+        accuracyPct: 90,
+        masteryAchieved: true,
+        xpEarned: 195,
         completedAt: "2026-12-01T10:00:00.000Z",
       },
     },
     caseProgress: {},
+    analytics: {
+      ...emptyAnalytics(),
+      totalQuestionsAnswered: 10,
+      totalCorrect: 9,
+      totalTimeMs: 145000,
+      confidentCorrect: 8,
+      confidentWrong: 1,
+      unsureCorrect: 1,
+      unsureWrong: 0,
+    },
+  };
+}
+
+function normalizeProfile(raw: Partial<StudentProfile> & { name?: string; email?: string }): StudentProfile {
+  const base = raw.isGuest ? createGuestProfile() : createDemoProfile();
+  const id = raw.id || (raw.email ? raw.email.toLowerCase().replace(/[^a-z0-9_]/g, "_") : base.id);
+  const nickname = raw.nickname || raw.name || base.nickname;
+  return {
+    id,
+    nickname,
+    institution: raw.institution || base.institution,
+    isGuest: Boolean(raw.isGuest),
+    preferredMode: raw.preferredMode === "moot" ? "moot" : "learn",
+    xp: typeof raw.xp === "number" ? raw.xp : 0,
+    badges: Array.isArray(raw.badges) ? raw.badges : [],
+    masteredConcepts: Array.isArray(raw.masteredConcepts) ? raw.masteredConcepts : [],
+    offlinePacks: Array.isArray(raw.offlinePacks) ? raw.offlinePacks : ["maneka", "ratlam"],
+    offlineMode: Boolean(raw.offlineMode),
+    reviewQueue: Array.isArray(raw.reviewQueue) ? raw.reviewQueue : [],
+    reviewStreak: typeof raw.reviewStreak === "number" ? raw.reviewStreak : 0,
+    lastReviewDate: raw.lastReviewDate || null,
+    completedCases: raw.completedCases || {},
+    caseProgress: Object.fromEntries(
+      Object.entries(raw.caseProgress || {}).map(([k, v]) => [
+        k,
+        { ...emptyCaseProgress(), ...(v || {}) },
+      ])
+    ),
+    analytics: { ...emptyAnalytics(), ...(raw.analytics || {}) },
   };
 }
 
 function loadUsersDatabase(): Record<string, StudentProfile> {
   if (typeof window === "undefined") {
-    return { [GUEST_EMAIL]: createGuestProfile(), [DEMO_EMAIL]: createDemoProfile() };
+    return { [GUEST_ID]: createGuestProfile(), [DEMO_ID]: createDemoProfile() };
   }
   let db: Record<string, StudentProfile> = {};
   try {
-    db = JSON.parse(window.localStorage.getItem(USERS_KEY) || "{}");
+    const rawV4 = window.localStorage.getItem(USERS_KEY);
+    if (rawV4) {
+      const parsed = JSON.parse(rawV4) as Record<string, Partial<StudentProfile>>;
+      db = Object.fromEntries(
+        Object.entries(parsed).map(([k, v]) => [k, normalizeProfile({ ...v, id: k })])
+      );
+    } else {
+      const rawV3 = window.localStorage.getItem(LEGACY_USERS_KEY);
+      if (rawV3) {
+        const parsedV3 = JSON.parse(rawV3) as Record<
+          string,
+          Partial<StudentProfile> & { name?: string; email?: string }
+        >;
+        for (const [, v] of Object.entries(parsedV3)) {
+          if (v.isGuest) {
+            db[GUEST_ID] = normalizeProfile({ ...v, id: GUEST_ID });
+          } else {
+            const norm = normalizeProfile(v);
+            db[norm.id] = norm;
+          }
+        }
+      }
+    }
   } catch {
     db = {};
   }
-  if (!db[GUEST_EMAIL]) db[GUEST_EMAIL] = createGuestProfile();
-  if (!db[DEMO_EMAIL]) db[DEMO_EMAIL] = createDemoProfile();
+  if (!db[GUEST_ID]) db[GUEST_ID] = createGuestProfile();
+  if (!db[DEMO_ID]) db[DEMO_ID] = createDemoProfile();
   return db;
 }
 
@@ -90,12 +226,22 @@ function persistUsersDatabase(db: Record<string, StudentProfile>) {
   try {
     window.localStorage.setItem(USERS_KEY, JSON.stringify(db));
   } catch {
-    // Ignore storage quota errors gracefully
+    // Ignore quota errors
   }
+}
+
+export function shuffleAndPickIds(allIds: string[], count: number): string[] {
+  const copy = [...allIds];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, Math.min(count, copy.length));
 }
 
 export function useStudentStore() {
   const [profile, setProfile] = useState<StudentProfile>(createGuestProfile);
+  const [allProfiles, setAllProfiles] = useState<StudentProfile[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -105,17 +251,18 @@ export function useStudentStore() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2800);
+    const timer = window.setTimeout(() => setToast(null), 3000);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
   useEffect(() => {
     const db = loadUsersDatabase();
-    const activeEmail = window.localStorage.getItem(SESSION_KEY) || GUEST_EMAIL;
-    const active = db[activeEmail] || db[GUEST_EMAIL];
+    const activeId = window.localStorage.getItem(SESSION_KEY) || GUEST_ID;
+    const active = db[activeId] || db[GUEST_ID];
     persistUsersDatabase(db);
     const frame = window.requestAnimationFrame(() => {
       setProfile(active);
+      setAllProfiles(Object.values(db));
       setHydrated(true);
     });
     return () => window.cancelAnimationFrame(frame);
@@ -125,15 +272,16 @@ export function useStudentStore() {
     setProfile((prev) => {
       const next = updater(prev);
       const db = loadUsersDatabase();
-      db[next.email] = next;
+      db[next.id] = next;
       persistUsersDatabase(db);
+      setAllProfiles(Object.values(db));
       return next;
     });
   }, []);
 
   const getCaseProgress = useCallback(
     (slug: CaseSlug): CaseSessionProgress => {
-      return profile.caseProgress[slug] || emptyCaseProgress();
+      return { ...emptyCaseProgress(), ...(profile.caseProgress[slug] || {}) };
     },
     [profile.caseProgress]
   );
@@ -146,11 +294,11 @@ export function useStudentStore() {
       xpReason?: string
     ) => {
       commitProfile((prev) => {
-        const curr = prev.caseProgress[slug] || emptyCaseProgress();
+        const curr = { ...emptyCaseProgress(), ...(prev.caseProgress[slug] || {}) };
         const nextCase = updater(curr);
         return {
           ...prev,
-          xp: prev.xp + xpDelta,
+          xp: Math.max(0, prev.xp + xpDelta),
           caseProgress: {
             ...prev.caseProgress,
             [slug]: nextCase,
@@ -164,16 +312,15 @@ export function useStudentStore() {
     [commitProfile, notify]
   );
 
+  // Passive browsing actions award 0 XP (Step 8)
   const discoverFact = useCallback(
     (slug: CaseSlug, index: number) => {
       const current = getCaseProgress(slug);
       if (current.discoveredFacts.includes(index)) return;
-      updateCaseProgress(
-        slug,
-        (c) => ({ ...c, discoveredFacts: [...c.discoveredFacts, index] }),
-        10,
-        "Fact Discovered"
-      );
+      updateCaseProgress(slug, (c) => ({
+        ...c,
+        discoveredFacts: [...c.discoveredFacts, index],
+      }));
     },
     [getCaseProgress, updateCaseProgress]
   );
@@ -197,14 +344,10 @@ export function useStudentStore() {
     (slug: CaseSlug, sceneNumber: number) => {
       const current = getCaseProgress(slug);
       if (current.visitedScenes.includes(sceneNumber)) return;
-      const nextCount = current.visitedScenes.length + 1;
-      const bonus = nextCount === 3 ? 20 : 0;
-      updateCaseProgress(
-        slug,
-        (c) => ({ ...c, visitedScenes: [...c.visitedScenes, sceneNumber] }),
-        bonus,
-        bonus ? "Storyboard Completed" : undefined
-      );
+      updateCaseProgress(slug, (c) => ({
+        ...c,
+        visitedScenes: [...c.visitedScenes, sceneNumber],
+      }));
     },
     [getCaseProgress, updateCaseProgress]
   );
@@ -219,18 +362,20 @@ export function useStudentStore() {
     [updateCaseProgress]
   );
 
-  const revealJudgment = useCallback(
-    (slug: CaseSlug) => {
-      const current = getCaseProgress(slug);
-      if (current.judgmentRevealed) return;
-      updateCaseProgress(
-        slug,
-        (c) => ({ ...c, judgmentRevealed: true }),
-        20,
-        "Judgment Analyzed"
-      );
+  const submitPrediction = useCallback(
+    (slug: CaseSlug, choiceId: string, confidence: ConfidenceLevel, isCorrect: boolean) => {
+      updateCaseProgress(slug, (c) => ({
+        ...c,
+        prediction: {
+          choiceId,
+          confidence,
+          isCorrect,
+          submittedAt: new Date().toISOString(),
+        },
+      }));
+      notify("Prediction locked! Now argue your case before the Bench.");
     },
-    [getCaseProgress, updateCaseProgress]
+    [updateCaseProgress, notify]
   );
 
   const selectRole = useCallback(
@@ -239,6 +384,7 @@ export function useStudentStore() {
         ...c,
         selectedRole: role,
         roleAnswerIndex: null,
+        reArgueRequired: false,
       }));
     },
     [updateCaseProgress]
@@ -247,15 +393,49 @@ export function useStudentStore() {
   const answerRoleQuestion = useCallback(
     (slug: CaseSlug, optionIndex: number, isCorrect: boolean) => {
       const current = getCaseProgress(slug);
-      if (current.roleAnswerIndex !== null) return;
+      if (current.roleAnswerIndex !== null && !current.reArgueRequired) return;
+      const delta = isCorrect ? 14 : profile.preferredMode === "moot" ? -12 : -6;
+      const xpGain = isCorrect && current.roleAnswerIndex === null ? 25 : 0;
       updateCaseProgress(
         slug,
-        (c) => ({ ...c, roleAnswerIndex: optionIndex }),
-        isCorrect ? 30 : 0,
-        isCorrect ? "Winning Courtroom Submission" : undefined
+        (c) => ({
+          ...c,
+          roleAnswerIndex: optionIndex,
+          persuasionScore: Math.max(0, Math.min(100, c.persuasionScore + delta)),
+        }),
+        xpGain,
+        xpGain ? "Persuasive Oral Response" : undefined
       );
     },
-    [getCaseProgress, updateCaseProgress]
+    [getCaseProgress, profile.preferredMode, updateCaseProgress]
+  );
+
+  const recordAuthorityPick = useCallback(
+    (slug: CaseSlug, challengeId: string, cardId: string, isCorrect: boolean) => {
+      const current = getCaseProgress(slug);
+      const alreadyCorrect = current.authorityPicks[challengeId]?.isCorrect;
+      const delta = isCorrect ? 14 : profile.preferredMode === "moot" ? -14 : -8;
+      const xpGain =
+        isCorrect && !alreadyCorrect
+          ? profile.preferredMode === "moot"
+            ? 20
+            : 15
+          : 0;
+      updateCaseProgress(
+        slug,
+        (c) => ({
+          ...c,
+          persuasionScore: Math.max(0, Math.min(100, c.persuasionScore + delta)),
+          authorityPicks: {
+            ...c.authorityPicks,
+            [challengeId]: { cardId, isCorrect },
+          },
+        }),
+        xpGain,
+        xpGain ? "Authority Cited" : undefined
+      );
+    },
+    [getCaseProgress, profile.preferredMode, updateCaseProgress]
   );
 
   const setWrittenArgument = useCallback(
@@ -265,57 +445,341 @@ export function useStudentStore() {
     [updateCaseProgress]
   );
 
-  const answerQuizQuestion = useCallback(
-    (slug: CaseSlug, questionId: string, optionIndex: number, isCorrect: boolean) => {
+  const saveRubricGrade = useCallback(
+    (slug: CaseSlug, result: RubricGradeResult) => {
       const current = getCaseProgress(slug);
-      if (current.quizAnswers[questionId] !== undefined) return;
+      const prevScore = current.rubricGrade?.score ?? 0;
+      const improvedPoints = Math.max(0, result.score - prevScore);
+      const xpGain = improvedPoints * 10;
+      const persuasionBoost = result.score >= 3 ? 16 : result.score === 2 ? 8 : -6;
+
       updateCaseProgress(
         slug,
         (c) => ({
           ...c,
-          quizAnswers: { ...c.quizAnswers, [questionId]: optionIndex },
+          rubricGrade: result,
+          reArgueRequired: false,
+          persuasionScore: Math.max(0, Math.min(100, c.persuasionScore + persuasionBoost)),
         }),
-        isCorrect ? 15 : 0,
-        isCorrect ? "Correct Quiz Answer" : undefined
+        xpGain,
+        xpGain > 0 ? `Rubric ${result.score}/${result.maxScore}` : undefined
       );
     },
     [getCaseProgress, updateCaseProgress]
   );
 
-  const completeQuiz = useCallback(
+  const attemptJudgmentReveal = useCallback(
+    (slug: CaseSlug, persuasionOverride?: number) => {
+      const current = getCaseProgress(slug);
+      const threshold = profile.preferredMode === "moot" ? 60 : 48;
+      const effectivePersuasion = persuasionOverride ?? current.persuasionScore;
+
+      if (effectivePersuasion < threshold) {
+        updateCaseProgress(slug, (c) => ({
+          ...c,
+          reArgueRequired: true,
+          judgmentRevealed: false,
+        }));
+        notify("Bench unpersuaded: strengthen your authority cards or rubric score and re-argue.");
+        return false;
+      }
+
+      if (current.judgmentRevealed) return true;
+
+      const pred = current.prediction;
+      let calibrationXp = 0;
+      let reason: string | undefined;
+      if (pred?.isCorrect) {
+        calibrationXp = pred.confidence === "sure" ? 20 : 10;
+        reason = pred.confidence === "sure" ? "Calibrated Prediction" : "Correct Prediction";
+      }
+
+      updateCaseProgress(
+        slug,
+        (c) => ({
+          ...c,
+          reArgueRequired: false,
+          judgmentRevealed: true,
+        }),
+        calibrationXp,
+        reason
+      );
+      if (pred && !pred.isCorrect && pred.confidence === "sure") {
+        notify("Confident prediction missed — review the Reflect comparison below.");
+      }
+      return true;
+    },
+    [getCaseProgress, notify, profile.preferredMode, updateCaseProgress]
+  );
+
+  const initCaseAssessment = useCallback(
+    (slug: CaseSlug, allQuestionIds: string[]) => {
+      const current = getCaseProgress(slug);
+      if (current.assessmentQuestionIds.length >= 10) return;
+      const selected = shuffleAndPickIds(allQuestionIds, 10);
+      updateCaseProgress(slug, (c) => ({
+        ...c,
+        assessmentQuestionIds: selected,
+      }));
+    },
+    [getCaseProgress, updateCaseProgress]
+  );
+
+  const answerAssessmentQuestion = useCallback(
+    (
+      slug: CaseSlug,
+      questionId: string,
+      record: AssessmentAnswerRecord
+    ) => {
+      const current = getCaseProgress(slug);
+      if (current.assessmentAnswers[questionId]) return;
+
+      const xpGain = record.isCorrect
+        ? profile.preferredMode === "moot"
+          ? 20
+          : 15
+        : 0;
+
+      commitProfile((prev) => {
+        const currCase = { ...emptyCaseProgress(), ...(prev.caseProgress[slug] || {}) };
+        const a = prev.analytics || emptyAnalytics();
+        const isSure = record.confidence === "sure";
+        return {
+          ...prev,
+          xp: prev.xp + xpGain,
+          caseProgress: {
+            ...prev.caseProgress,
+            [slug]: {
+              ...currCase,
+              assessmentAnswers: {
+                ...currCase.assessmentAnswers,
+                [questionId]: record,
+              },
+            },
+          },
+          analytics: {
+            ...a,
+            totalQuestionsAnswered: a.totalQuestionsAnswered + 1,
+            totalCorrect: a.totalCorrect + (record.isCorrect ? 1 : 0),
+            totalTimeMs: a.totalTimeMs + Math.max(0, record.timeSpentMs),
+            confidentCorrect: a.confidentCorrect + (isSure && record.isCorrect ? 1 : 0),
+            confidentWrong: a.confidentWrong + (isSure && !record.isCorrect ? 1 : 0),
+            unsureCorrect: a.unsureCorrect + (!isSure && record.isCorrect ? 1 : 0),
+            unsureWrong: a.unsureWrong + (!isSure && !record.isCorrect ? 1 : 0),
+          },
+        };
+      });
+
+      if (xpGain > 0) {
+        notify(`+${xpGain} XP • Accurate Reasoning`);
+      }
+    },
+    [commitProfile, getCaseProgress, notify, profile.preferredMode]
+  );
+
+  const completeAssessment = useCallback(
     (slug: CaseSlug) => {
       const item = CASES[slug];
       commitProfile((prev) => {
-        const cp = prev.caseProgress[slug] || emptyCaseProgress();
-        const score = item.quiz.reduce(
-          (acc, q) => (cp.quizAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
+        const cp = { ...emptyCaseProgress(), ...(prev.caseProgress[slug] || {}) };
+        const activeIds =
+          cp.assessmentQuestionIds.length > 0
+            ? cp.assessmentQuestionIds
+            : item.questionBank.slice(0, 10).map((q) => q.id);
+
+        const activeQuestions = item.questionBank.filter((q) => activeIds.includes(q.id));
+        const totalQuestions = activeQuestions.length || 10;
+        const score = activeQuestions.reduce(
+          (acc, q) => (cp.assessmentAnswers[q.id]?.isCorrect ? acc + 1 : acc),
           0
         );
-        const prevRec = prev.completedCases[slug];
-        const unlockedBadge =
-          score >= 3 && !prev.badges.includes(item.badgeTitle)
+        const accuracyPct = Math.round((score / totalQuestions) * 100);
+        const masteryAchieved = accuracyPct >= 80;
+        const stars = accuracyPct >= 90 ? 4 : accuracyPct >= 80 ? 3 : accuracyPct >= 60 ? 2 : 1;
+
+        const sealBonus =
+          masteryAchieved && !prev.badges.includes(item.badgeTitle) ? 50 : 0;
+        const unlockedBadges =
+          masteryAchieved && !prev.badges.includes(item.badgeTitle)
             ? [...prev.badges, item.badgeTitle]
             : prev.badges;
 
+        const masteredConcepts: ConceptTag[] = masteryAchieved
+          ? Array.from(new Set([...prev.masteredConcepts, ...item.conceptTags]))
+          : prev.masteredConcepts;
+
+        // Enqueue missed questions into Leitner queue (and flag confident-wrong as misconceptions)
+        const nextQueue = [...prev.reviewQueue];
+        for (const q of activeQuestions) {
+          const ans = cp.assessmentAnswers[q.id];
+          if (ans && !ans.isCorrect) {
+            const cardId = `${slug}::${q.id}`;
+            const misconception = ans.confidence === "sure";
+            const existingIdx = nextQueue.findIndex((r) => r.id === cardId);
+            const card: ReviewCardItem = {
+              id: cardId,
+              caseSlug: slug,
+              questionId: q.id,
+              conceptTags: q.conceptTags,
+              box: 1,
+              nextReviewAt: addDaysIso(1),
+              lastReviewedAt: new Date().toISOString(),
+              timesWrong: (existingIdx >= 0 ? nextQueue[existingIdx].timesWrong : 0) + 1,
+              misconceptionFlagged:
+                misconception ||
+                (existingIdx >= 0 ? nextQueue[existingIdx].misconceptionFlagged : false),
+            };
+            if (existingIdx >= 0) nextQueue[existingIdx] = card;
+            else nextQueue.push(card);
+          }
+        }
+
+        const prevRec = prev.completedCases[slug];
         return {
           ...prev,
-          badges: unlockedBadge,
+          xp: prev.xp + sealBonus,
+          badges: unlockedBadges,
+          masteredConcepts,
+          reviewQueue: nextQueue,
           completedCases: {
             ...prev.completedCases,
             [slug]: {
-              stars: Math.max(prevRec?.stars || 0, score),
+              stars: Math.max(prevRec?.stars || 0, stars),
               bestScore: Math.max(prevRec?.bestScore || 0, score),
-              xpEarned: prev.xp,
+              totalQuestions,
+              accuracyPct: Math.max(prevRec?.accuracyPct || 0, accuracyPct),
+              masteryAchieved: Boolean(prevRec?.masteryAchieved || masteryAchieved),
+              xpEarned: prev.xp + sealBonus,
               completedAt: new Date().toISOString(),
             },
           },
           caseProgress: {
             ...prev.caseProgress,
-            [slug]: { ...cp, quizCompleted: true },
+            [slug]: { ...cp, assessmentCompleted: true },
           },
         };
       });
-      notify(`Case mastery recorded for ${item.shortTitle}!`);
+      notify(`Assessment recorded for ${item.shortTitle}!`);
+    },
+    [commitProfile, notify]
+  );
+
+  const recordReviewAnswer = useCallback(
+    (cardId: string, isCorrect: boolean, confidence: ConfidenceLevel, finishBatch = false) => {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      let gainedXp = isCorrect ? 10 : 0;
+
+      commitProfile((prev) => {
+        const nextQueue = prev.reviewQueue.map((card) => {
+          if (card.id !== cardId) return card;
+          const nextBox: 1 | 2 | 3 | 4 = isCorrect
+            ? (Math.min(4, card.box + 1) as 1 | 2 | 3 | 4)
+            : 1;
+          const intervalDays = LEITNER_INTERVAL_DAYS[nextBox];
+          return {
+            ...card,
+            box: nextBox,
+            nextReviewAt: addDaysIso(intervalDays),
+            lastReviewedAt: new Date().toISOString(),
+            timesWrong: isCorrect ? card.timesWrong : card.timesWrong + 1,
+            misconceptionFlagged:
+              !isCorrect && confidence === "sure" ? true : isCorrect ? false : card.misconceptionFlagged,
+          };
+        });
+
+        let streak = prev.reviewStreak;
+        let streakBonus = 0;
+        let lastReviewDate = prev.lastReviewDate;
+        if (finishBatch && prev.lastReviewDate !== todayStr) {
+          streak = prev.reviewStreak + 1;
+          lastReviewDate = todayStr;
+          streakBonus = 25;
+          gainedXp += streakBonus;
+        }
+
+        const a = prev.analytics || emptyAnalytics();
+        const isSure = confidence === "sure";
+
+        return {
+          ...prev,
+          xp: prev.xp + gainedXp,
+          reviewQueue: nextQueue,
+          reviewStreak: streak,
+          lastReviewDate,
+          analytics: {
+            ...a,
+            totalQuestionsAnswered: a.totalQuestionsAnswered + 1,
+            totalCorrect: a.totalCorrect + (isCorrect ? 1 : 0),
+            confidentCorrect: a.confidentCorrect + (isSure && isCorrect ? 1 : 0),
+            confidentWrong: a.confidentWrong + (isSure && !isCorrect ? 1 : 0),
+            unsureCorrect: a.unsureCorrect + (!isSure && isCorrect ? 1 : 0),
+            unsureWrong: a.unsureWrong + (!isSure && !isCorrect ? 1 : 0),
+          },
+        };
+      });
+
+      if (gainedXp > 0) {
+        notify(`+${gainedXp} XP • Chambers Review`);
+      }
+    },
+    [commitProfile, notify]
+  );
+
+  const submitDiagnosticTest = useCallback(
+    (kind: "pre" | "post", answers: Record<string, number>, score: number, total: number) => {
+      commitProfile((prev) => {
+        const a = prev.analytics || emptyAnalytics();
+        const alreadyTaken = kind === "pre" ? Boolean(a.preTest) : Boolean(a.postTest);
+        return {
+          ...prev,
+          xp: prev.xp + (alreadyTaken ? 0 : 15),
+          analytics: {
+            ...a,
+            [kind === "pre" ? "preTest" : "postTest"]: {
+              score,
+              total,
+              answers,
+              completedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
+      notify(
+        kind === "pre"
+          ? `Pre-Test baseline saved (${score}/${total}) • +15 XP`
+          : `Post-Test recorded (${score}/${total}) • +15 XP`
+      );
+    },
+    [commitProfile, notify]
+  );
+
+  const trackStageVisit = useCallback(
+    (slug: CaseSlug, stage: LearningStage) => {
+      commitProfile((prev) => {
+        const a = prev.analytics || emptyAnalytics();
+        const prevCaseStages = a.stageVisits[slug] || {};
+        return {
+          ...prev,
+          analytics: {
+            ...a,
+            stageVisits: {
+              ...a.stageVisits,
+              [slug]: {
+                ...prevCaseStages,
+                [stage]: (prevCaseStages[stage] || 0) + 1,
+              },
+            },
+          },
+        };
+      });
+    },
+    [commitProfile]
+  );
+
+  const setPreferredMode = useCallback(
+    (mode: LearningMode) => {
+      commitProfile((prev) => ({ ...prev, preferredMode: mode }));
+      notify(mode === "moot" ? "Moot Mode active: timed, no hints, stricter Bench." : "Learn Mode active: hints, glossary & plain-English enabled.");
     },
     [commitProfile, notify]
   );
@@ -353,7 +817,7 @@ export function useStudentStore() {
           ])
         );
         window.caches
-          .open("jurisverse-pwa-v1")
+          .open("jurisverse-pwa-v2")
           .then((cache) =>
             Promise.allSettled(urls.map((u) => cache.add(u).catch(() => undefined)))
           )
@@ -375,20 +839,43 @@ export function useStudentStore() {
     [commitProfile, notify, profile.offlinePacks]
   );
 
-  const signIn = useCallback(
-    (email: string, password: string): { ok: boolean; error?: string } => {
-      const key = email.trim().toLowerCase();
+  // Step 11: Local nickname profiles (no passwords in localStorage)
+  const switchProfileById = useCallback(
+    (id: string) => {
       const db = loadUsersDatabase();
-      const found = db[key];
-      if (!found || found.isGuest) {
-        return { ok: false, error: "No student account found for that email/ID." };
-      }
-      if (found.password !== password) {
-        return { ok: false, error: "Incorrect password. Try again or reset password." };
-      }
-      window.localStorage.setItem(SESSION_KEY, key);
+      const found = db[id];
+      if (!found) return;
+      window.localStorage.setItem(SESSION_KEY, id);
       setProfile(found);
-      notify(`Welcome to Court, ${found.name}!`);
+      notify(`Active Scholar: ${found.nickname}`);
+    },
+    [notify]
+  );
+
+  const createLocalProfile = useCallback(
+    (nickname: string, institution: string): { ok: boolean; error?: string } => {
+      const cleanName = nickname.trim();
+      if (cleanName.length < 2) {
+        return { ok: false, error: "Please enter a nickname (at least 2 characters)." };
+      }
+      const slugId =
+        cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") ||
+        `scholar_${Date.now()}`;
+      const db = loadUsersDatabase();
+      const uniqueId = db[slugId] ? `${slugId}_${Date.now().toString().slice(-4)}` : slugId;
+      const created: StudentProfile = {
+        ...createGuestProfile(),
+        id: uniqueId,
+        nickname: cleanName,
+        institution: institution.trim() || "Independent Constitutional Scholar",
+        isGuest: false,
+      };
+      db[uniqueId] = created;
+      persistUsersDatabase(db);
+      window.localStorage.setItem(SESSION_KEY, uniqueId);
+      setProfile(created);
+      setAllProfiles(Object.values(db));
+      notify(`Welcome, ${created.nickname}! Local profile ready.`);
       return { ok: true };
     },
     [notify]
@@ -396,74 +883,36 @@ export function useStudentStore() {
 
   const signInDemo = useCallback(() => {
     const db = loadUsersDatabase();
-    const demo = db[DEMO_EMAIL] || createDemoProfile();
-    db[DEMO_EMAIL] = demo;
+    const demo = db[DEMO_ID] || createDemoProfile();
+    db[DEMO_ID] = demo;
     persistUsersDatabase(db);
-    window.localStorage.setItem(SESSION_KEY, DEMO_EMAIL);
+    window.localStorage.setItem(SESSION_KEY, DEMO_ID);
     setProfile(demo);
-    notify(`Signed in as ${demo.name} (Demo Scholar)`);
+    setAllProfiles(Object.values(db));
+    notify(`Signed in as ${demo.nickname} (Demo Scholar)`);
   }, [notify]);
-
-  const signUp = useCallback(
-    (name: string, institution: string, email: string, password: string): { ok: boolean; error?: string } => {
-      const key = email.trim().toLowerCase();
-      const db = loadUsersDatabase();
-      if (db[key]) {
-        return { ok: false, error: "An account with this email already exists." };
-      }
-      const created: StudentProfile = {
-        email: key,
-        name: name.trim(),
-        institution: institution.trim(),
-        password,
-        isGuest: false,
-        xp: 0,
-        badges: [],
-        offlinePacks: ["maneka", "ratlam"],
-        offlineMode: false,
-        completedCases: {},
-        caseProgress: {},
-      };
-      db[key] = created;
-      persistUsersDatabase(db);
-      window.localStorage.setItem(SESSION_KEY, key);
-      setProfile(created);
-      notify(`Welcome, ${created.name}! Profile created.`);
-      return { ok: true };
-    },
-    [notify]
-  );
-
-  const resetPassword = useCallback((email: string, newPassword: string): { ok: boolean; error?: string } => {
-    const key = email.trim().toLowerCase();
-    const db = loadUsersDatabase();
-    if (!db[key] || db[key].isGuest) {
-      return { ok: false, error: "No registered student account matches that email." };
-    }
-    db[key] = { ...db[key], password: newPassword };
-    persistUsersDatabase(db);
-    return { ok: true };
-  }, []);
 
   const switchToGuest = useCallback(() => {
     const db = loadUsersDatabase();
-    window.localStorage.setItem(SESSION_KEY, GUEST_EMAIL);
-    setProfile(db[GUEST_EMAIL] || createGuestProfile());
+    window.localStorage.setItem(SESSION_KEY, GUEST_ID);
+    setProfile(db[GUEST_ID] || createGuestProfile());
     notify("Switched to Guest Scholar mode.");
   }, [notify]);
 
   const clearGuestProgress = useCallback(() => {
     const fresh = createGuestProfile();
     const db = loadUsersDatabase();
-    db[GUEST_EMAIL] = fresh;
+    db[GUEST_ID] = fresh;
     persistUsersDatabase(db);
-    window.localStorage.setItem(SESSION_KEY, GUEST_EMAIL);
+    window.localStorage.setItem(SESSION_KEY, GUEST_ID);
     setProfile(fresh);
+    setAllProfiles(Object.values(db));
     notify("Browser progress cleared.");
   }, [notify]);
 
   return {
     profile,
+    allProfiles,
     hydrated,
     toast,
     notify,
@@ -472,21 +921,27 @@ export function useStudentStore() {
     toggleExhibit,
     markSceneVisited,
     setTheoryChoice,
-    revealJudgment,
+    submitPrediction,
     selectRole,
     answerRoleQuestion,
+    recordAuthorityPick,
     setWrittenArgument,
-    answerQuizQuestion,
-    completeQuiz,
+    saveRubricGrade,
+    attemptJudgmentReveal,
+    initCaseAssessment,
+    answerAssessmentQuestion,
+    completeAssessment,
+    recordReviewAnswer,
+    submitDiagnosticTest,
+    trackStageVisit,
+    setPreferredMode,
     resetCaseProgress,
     toggleOfflineMode,
     toggleOfflinePack,
-    signIn,
+    switchProfileById,
+    createLocalProfile,
     signInDemo,
-    signUp,
-    resetPassword,
     switchToGuest,
     clearGuestProgress,
   };
 }
-

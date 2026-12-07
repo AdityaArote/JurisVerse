@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { CameraPreset, LandmarkCase, LearningStage } from "@/app/types/case";
+import type { CameraPreset, LandmarkCase, LearningMode, LearningStage } from "@/app/types/case";
 import { useStudentStore } from "@/app/hooks/useStudentStore";
 import { useNarration } from "@/app/hooks/useNarration";
+import { useHearingStore } from "@/app/store/useHearingStore";
+import { HEARING_STATE_SPECS } from "@/data/courtroom/hearingStates";
 import { TopHud } from "./TopHud";
 import { CourtroomViewport } from "./courtroom/CourtroomViewport";
+import { HearingSessionBar } from "./hearing/HearingSessionBar";
 import { FactsExhibitsStage } from "./stages/FactsExhibitsStage";
 import { StoryboardStage } from "./stages/StoryboardStage";
 import { ArgumentsStage } from "./stages/ArgumentsStage";
@@ -14,35 +17,116 @@ import { RolePlayStage } from "./stages/RolePlayStage";
 import { QuizResultsStage } from "./stages/QuizResultsStage";
 import { DossierModal } from "./modals/DossierModal";
 import { ProfileAuthModal } from "./modals/ProfileAuthModal";
-import { ArrowLeft, BookOpen, CheckCircle2, Gavel, HelpCircle, Scale, ScrollText } from "lucide-react";
+import { ChambersReviewModal } from "./modals/ChambersReviewModal";
+import { GlossaryModal } from "./modals/GlossaryModal";
+import { DiagnosticTestModal } from "./modals/DiagnosticTestModal";
+import { DoctrineMap } from "./DoctrineMap";
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Gavel,
+  GitBranch,
+  HelpCircle,
+  Scale,
+  ScrollText,
+  Shield,
+  Sparkles,
+  X,
+} from "lucide-react";
 
 const STAGES: { id: LearningStage; label: string; step: number }[] = [
   { id: "facts", label: "1. Facts & Exhibits", step: 1 },
   { id: "storyboard", label: "2. Storyboard", step: 2 },
-  { id: "arguments", label: "3. Arguments & Ruling", step: 3 },
-  { id: "roleplay", label: "4. Role-Play", step: 4 },
-  { id: "quiz", label: "5. Quiz & Takeaway", step: 5 },
+  { id: "arguments", label: "3. Predict & Brief", step: 3 },
+  { id: "roleplay", label: "4. Argue & Ruling", step: 4 },
+  { id: "quiz", label: "5. Transfer & Mastery", step: 5 },
 ];
 
 export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
   const store = useStudentStore();
   const narration = useNarration();
   const [stage, setStage] = useState<LearningStage>("facts");
-  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("hall");
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("podium");
+  const [plainEnglish, setPlainEnglish] = useState(false);
   const [dossierOpen, setDossierOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [doctrineOpen, setDoctrineOpen] = useState(false);
+  const [diagnosticKind, setDiagnosticKind] = useState<"pre" | "post" | null>(null);
+
+  const initHearingCase = useHearingStore((s) => s.initHearingCase);
+  const setHearingMode = useHearingStore((s) => s.setLearningMode);
+  const hearingState = useHearingStore((s) => s.hearingState);
+  const activeShotId = useHearingStore((s) => s.activeShotId);
+  const autoMode = useHearingStore((s) => s.autoMode);
+  const freeLook = useHearingStore((s) => s.freeLook);
+  const reducedMotion = useHearingStore((s) => s.reducedMotion);
+  const selectShot = useHearingStore((s) => s.selectShot);
+  const selectPresetAsShot = useHearingStore((s) => s.selectPresetAsShot);
+  const setFreeLook = useHearingStore((s) => s.setFreeLook);
+  const setReducedMotion = useHearingStore((s) => s.setReducedMotion);
+  const tickTimer = useHearingStore((s) => s.tickTimer);
+  const checkAutoResume = useHearingStore((s) => s.checkAutoResume);
+
+  useEffect(() => {
+    initHearingCase(caseItem.slug, "podium_pov");
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setReducedMotion(true);
+    }
+  }, [caseItem.slug, initHearingCase, setReducedMotion]);
+
+  useEffect(() => {
+    setHearingMode(store.profile.preferredMode);
+  }, [store.profile.preferredMode, setHearingMode]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      tickTimer(1);
+      checkAutoResume();
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [tickTimer, checkAutoResume]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFreeLook(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setFreeLook]);
 
   const progress = store.getCaseProgress(caseItem.slug);
+
+  const handlePresetFocus = (nextPreset: CameraPreset) => {
+    setCameraPreset(nextPreset);
+    selectPresetAsShot(nextPreset, true);
+  };
 
   const switchStage = (next: LearningStage) => {
     narration.stop();
     setStage(next);
-    if (next === "facts") setCameraPreset("constitution");
-    else if (next === "storyboard") setCameraPreset("hall");
-    else if (next === "arguments") setCameraPreset("petitioner");
-    else if (next === "roleplay") setCameraPreset("podium");
-    else if (next === "quiz") setCameraPreset("bench");
+    store.trackStageVisit(caseItem.slug, next);
+    if (next === "facts") handlePresetFocus("constitution");
+    else if (next === "storyboard") handlePresetFocus("hall");
+    else if (next === "arguments") handlePresetFocus("petitioner");
+    else if (next === "roleplay") handlePresetFocus("podium");
+    else if (next === "quiz") handlePresetFocus("bench");
   };
+
+  const handleModeChange = (mode: LearningMode) => {
+    store.setPreferredMode(mode);
+    setHearingMode(mode);
+    if (mode === "moot") setPlainEnglish(false);
+  };
+
+  const longSpeechActive = Boolean(HEARING_STATE_SPECS[hearingState].longSpeech);
 
   return (
     <div className="min-h-screen bg-[#12100E] text-[#EFEAE0]">
@@ -54,10 +138,10 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
         profile={store.profile}
         onOpenDossier={() => setDossierOpen(true)}
         onOpenAuth={() => setAuthOpen(true)}
+        onOpenReview={() => setReviewOpen(true)}
         onToggleOffline={store.toggleOfflineMode}
       />
 
-      {/* Toast Notification */}
       {store.toast && (
         <div
           role="status"
@@ -69,14 +153,14 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
       )}
 
       <main id="case-workspace" className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-10">
-        {/* Case Subheader */}
+        {/* Case Subheader + Learn/Moot Mode Toggle */}
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(239,234,224,0.14)] pb-5">
           <div className="space-y-2">
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 font-mono-citation text-[10px] text-[#C2A26D] transition hover:text-[#EFEAE0]"
             >
-              <ArrowLeft className="h-3 w-3" /> Return to Courtroom Index
+              <ArrowLeft className="h-3 w-3" /> Return to Courtroom &amp; Doctrine Map
             </Link>
             <h1 className="font-serif-display text-2xl font-normal tracking-[-0.02em] text-[#EFEAE0] sm:text-4xl">
               {caseItem.name}
@@ -86,37 +170,79 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
             </p>
           </div>
 
-          {/* 5-Stage Stepper Tabs (single scrollable strip on phones) */}
-          <nav
-            aria-label="Learning stages"
-            className="no-scrollbar flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-          >
-            {STAGES.map((s) => {
-              const active = stage === s.id;
-              return (
+          <div className="flex flex-col items-end gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDoctrineOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(194,162,109,0.45)] bg-[#1B1815] px-3 py-1 font-mono-citation text-[10px] text-[#C2A26D] transition hover:border-[#C2A26D] hover:bg-[#C2A26D] hover:text-[#12100E]"
+              >
+                <GitBranch className="h-3 w-3" /> Case Doctrine Map
+              </button>
+
+              {/* Step 7: Learn vs Moot Mode Toggle */}
+              <div
+                role="group"
+                aria-label="Study Mode"
+                className="inline-flex rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#1B1815] p-0.5"
+              >
                 <button
-                  key={s.id}
                   type="button"
-                  onClick={() => switchStage(s.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-xs font-medium transition ${
-                    active
-                      ? "border-[#EFEAE0] bg-[#EFEAE0] text-[#12100E]"
-                      : "border-[rgba(239,234,224,0.16)] bg-[#1B1815] text-[#9A9286] hover:border-[rgba(239,234,224,0.3)] hover:text-[#EFEAE0]"
+                  onClick={() => handleModeChange("learn")}
+                  className={`inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1 font-mono-citation text-[10px] transition ${
+                    store.profile.preferredMode === "learn"
+                      ? "bg-[#EFEAE0] text-[#12100E]"
+                      : "text-[#9A9286] hover:text-[#EFEAE0]"
                   }`}
                 >
-                  {s.id === "facts" && <BookOpen className="h-3.5 w-3.5" />}
-                  {s.id === "storyboard" && <ScrollText className="h-3.5 w-3.5" />}
-                  {s.id === "arguments" && <Scale className="h-3.5 w-3.5" />}
-                  {s.id === "roleplay" && <Gavel className="h-3.5 w-3.5" />}
-                  {s.id === "quiz" && <HelpCircle className="h-3.5 w-3.5" />}
-                  <span>{s.label}</span>
-                  {s.id === "quiz" && progress.quizCompleted && (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#C2A26D]" />
-                  )}
+                  <Sparkles className="h-3 w-3" /> Learn Mode
                 </button>
-              );
-            })}
-          </nav>
+                <button
+                  type="button"
+                  onClick={() => handleModeChange("moot")}
+                  className={`inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1 font-mono-citation text-[10px] transition ${
+                    store.profile.preferredMode === "moot"
+                      ? "bg-[#C2A26D] text-[#12100E]"
+                      : "text-[#9A9286] hover:text-[#EFEAE0]"
+                  }`}
+                >
+                  <Shield className="h-3 w-3" /> Moot Mode
+                </button>
+              </div>
+            </div>
+
+            {/* 5-Stage Stepper Tabs */}
+            <nav
+              aria-label="Learning stages"
+              className="no-scrollbar flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+            >
+              {STAGES.map((s) => {
+                const active = stage === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => switchStage(s.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? "border-[#EFEAE0] bg-[#EFEAE0] text-[#12100E]"
+                        : "border-[rgba(239,234,224,0.16)] bg-[#1B1815] text-[#9A9286] hover:border-[rgba(239,234,224,0.3)] hover:text-[#EFEAE0]"
+                    }`}
+                  >
+                    {s.id === "facts" && <BookOpen className="h-3.5 w-3.5" />}
+                    {s.id === "storyboard" && <ScrollText className="h-3.5 w-3.5" />}
+                    {s.id === "arguments" && <Scale className="h-3.5 w-3.5" />}
+                    {s.id === "roleplay" && <Gavel className="h-3.5 w-3.5" />}
+                    {s.id === "quiz" && <HelpCircle className="h-3.5 w-3.5" />}
+                    <span>{s.label}</span>
+                    {s.id === "quiz" && progress.assessmentCompleted && (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#C2A26D]" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
         </div>
 
         {/* Interactive 3D Supreme Court Chamber Viewport */}
@@ -124,16 +250,46 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           <CourtroomViewport
             preset={cameraPreset}
             onChangePreset={setCameraPreset}
+            shotId={activeShotId}
+            onSelectShot={(sId) => selectShot(sId, true)}
+            freeLook={freeLook}
+            onToggleFreeLook={() => setFreeLook(!freeLook)}
+            autoMode={autoMode}
+            reducedMotion={reducedMotion}
+            longSpeechActive={longSpeechActive}
+            speakerHoldMs={500}
             caseTitle={caseItem.name}
             citation={caseItem.citation}
           />
         </div>
 
-        {/* Active Learning Stage Sheet (Archival Ivory reading surface) */}
-        <section className="rounded-[4px] border border-[rgba(239,234,224,0.18)] bg-[#F6F2EA] p-5 text-[#181615] shadow-md sm:p-7">
+        {/* Directed Hearing Controller (Synced with Stage 4 Argue & Authority Cards) */}
+        <HearingSessionBar
+          onPickAuthority={(chId, cardId, isCorrect) =>
+            store.recordAuthorityPick(caseItem.slug, chId, cardId, isCorrect)
+          }
+          onSyncWritten={(txt) =>
+            store.setWrittenArgument(
+              caseItem.slug,
+              progress.writtenArgument ? `${progress.writtenArgument}\n${txt}` : txt
+            )
+          }
+          onAttemptJudgmentReveal={(persuasion) =>
+            store.attemptJudgmentReveal(caseItem.slug, persuasion)
+          }
+        />
+
+        {/* Active Learning Stage Sheet */}
+        <section className="rounded-[4px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-5 text-[#EFEAE0] sm:p-8">
           {stage === "facts" && (
             <FactsExhibitsStage
               caseItem={caseItem}
+              mode={store.profile.preferredMode}
+              plainEnglish={plainEnglish}
+              onTogglePlainEnglish={() => setPlainEnglish((v) => !v)}
+              onOpenGlossary={() => setGlossaryOpen(true)}
+              preTestCompleted={Boolean(store.profile.analytics.preTest)}
+              onOpenPreTest={() => setDiagnosticKind("pre")}
               discoveredFacts={progress.discoveredFacts}
               collectedExhibits={progress.collectedExhibits}
               onDiscoverFact={(idx) => store.discoverFact(caseItem.slug, idx)}
@@ -145,9 +301,10 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           {stage === "storyboard" && (
             <StoryboardStage
               caseItem={caseItem}
+              judgmentRevealed={progress.judgmentRevealed}
               visitedScenes={progress.visitedScenes}
               onVisitScene={(num) => store.markSceneVisited(caseItem.slug, num)}
-              onFocusCamera={setCameraPreset}
+              onFocusCamera={handlePresetFocus}
               narration={narration}
               onContinue={() => switchStage("arguments")}
             />
@@ -156,11 +313,16 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           {stage === "arguments" && (
             <ArgumentsStage
               caseItem={caseItem}
+              mode={store.profile.preferredMode}
+              plainEnglish={plainEnglish}
               theoryChoices={progress.theoryChoices}
+              prediction={progress.prediction}
               judgmentRevealed={progress.judgmentRevealed}
               onSetTheoryChoice={(dId, oId) => store.setTheoryChoice(caseItem.slug, dId, oId)}
-              onRevealJudgment={() => store.revealJudgment(caseItem.slug)}
-              onFocusCamera={setCameraPreset}
+              onSubmitPrediction={(choiceId, confidence, isCorrect) =>
+                store.submitPrediction(caseItem.slug, choiceId, confidence, isCorrect)
+              }
+              onFocusCamera={handlePresetFocus}
               onContinue={() => switchStage("roleplay")}
             />
           )}
@@ -168,13 +330,27 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           {stage === "roleplay" && (
             <RolePlayStage
               caseItem={caseItem}
+              mode={store.profile.preferredMode}
+              plainEnglish={plainEnglish}
+              prediction={progress.prediction}
+              judgmentRevealed={progress.judgmentRevealed}
+              reArgueRequired={progress.reArgueRequired}
+              persuasionScore={progress.persuasionScore}
               selectedRole={progress.selectedRole}
               roleAnswerIndex={progress.roleAnswerIndex}
+              authorityPicks={progress.authorityPicks}
               writtenArgument={progress.writtenArgument}
+              rubricGrade={progress.rubricGrade}
               onSelectRole={(role) => store.selectRole(caseItem.slug, role)}
               onAnswerRole={(optIdx, ok) => store.answerRoleQuestion(caseItem.slug, optIdx, ok)}
+              onPickAuthority={(chId, cardId, ok) =>
+                store.recordAuthorityPick(caseItem.slug, chId, cardId, ok)
+              }
               onWriteArgument={(txt) => store.setWrittenArgument(caseItem.slug, txt)}
-              onFocusCamera={setCameraPreset}
+              onSaveRubricGrade={(res) => store.saveRubricGrade(caseItem.slug, res)}
+              onAttemptReveal={() => store.attemptJudgmentReveal(caseItem.slug)}
+              onFocusCamera={handlePresetFocus}
+              onBackToPredict={() => switchStage("arguments")}
               onContinue={() => switchStage("quiz")}
             />
           )}
@@ -182,22 +358,30 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           {stage === "quiz" && (
             <QuizResultsStage
               caseItem={caseItem}
-              quizAnswers={progress.quizAnswers}
-              quizCompleted={progress.quizCompleted}
+              mode={store.profile.preferredMode}
+              assessmentQuestionIds={progress.assessmentQuestionIds}
+              assessmentAnswers={progress.assessmentAnswers}
+              assessmentCompleted={progress.assessmentCompleted}
               writtenArgument={progress.writtenArgument}
-              onAnswerQuiz={(qId, oIdx, ok) =>
-                store.answerQuizQuestion(caseItem.slug, qId, oIdx, ok)
+              rubricGrade={progress.rubricGrade}
+              postTestDone={Boolean(store.profile.analytics.postTest)}
+              onInitAssessment={(ids) => store.initCaseAssessment(caseItem.slug, ids)}
+              onAnswerQuestion={(qId, rec) =>
+                store.answerAssessmentQuestion(caseItem.slug, qId, rec)
               }
-              onCompleteQuiz={() => store.completeQuiz(caseItem.slug)}
+              onCompleteAssessment={() => store.completeAssessment(caseItem.slug)}
+              onOpenChambersReview={() => setReviewOpen(true)}
+              onOpenPostTest={() => setDiagnosticKind("post")}
               onReplayCase={() => {
                 store.resetCaseProgress(caseItem.slug);
+                initHearingCase(caseItem.slug, "podium_pov");
                 switchStage("facts");
               }}
             />
           )}
 
-          <p className="mt-6 border-t border-[#e5decb] pt-3 text-[11px] text-[#5a6578]">
-            JurisVerse Educational Simulation • Reconstructed dialogue and storyboard scenes are for constitutional learning; refer to official Supreme Court Reports (SCR) for legal citations.
+          <p className="mt-8 border-t border-[rgba(239,234,224,0.14)] pt-4 text-xs text-[#9A9286]">
+            JurisVerse Educational Simulation • Reconstructed dialogue and storyboard summaries are for constitutional learning; refer to official Supreme Court Reports (SCR) for verbatim text.
           </p>
         </section>
       </main>
@@ -206,6 +390,9 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
         open={dossierOpen}
         onClose={() => setDossierOpen(false)}
         profile={store.profile}
+        onOpenReview={() => setReviewOpen(true)}
+        onOpenDiagnostic={(k) => setDiagnosticKind(k)}
+        onOpenSwitchProfile={() => setAuthOpen(true)}
         onClearGuestProgress={store.clearGuestProgress}
       />
 
@@ -213,13 +400,65 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         profile={store.profile}
-        onSignIn={store.signIn}
+        allProfiles={store.allProfiles}
+        onSwitchProfile={store.switchProfileById}
         onSignInDemo={store.signInDemo}
-        onSignUp={store.signUp}
-        onResetPassword={store.resetPassword}
+        onCreateProfile={store.createLocalProfile}
         onSwitchGuest={store.switchToGuest}
       />
+
+      <ChambersReviewModal
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        reviewQueue={store.profile.reviewQueue}
+        reviewStreak={store.profile.reviewStreak}
+        onRecordReview={store.recordReviewAnswer}
+      />
+
+      <GlossaryModal
+        open={glossaryOpen}
+        onClose={() => setGlossaryOpen(false)}
+      />
+
+      {doctrineOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#12100E]/85 p-4 backdrop-blur-md"
+          onMouseDown={() => setDoctrineOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Case Doctrine Map"
+            onMouseDown={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-[4px]"
+          >
+            <button
+              type="button"
+              onClick={() => setDoctrineOpen(false)}
+              aria-label="Close Doctrine Map"
+              className="absolute right-4 top-4 z-10 rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#1B1815] p-1.5 text-[#9A9286] hover:text-[#EFEAE0]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <DoctrineMap
+              masteredConcepts={store.profile.masteredConcepts}
+              completedCases={store.profile.completedCases}
+              initialScope={caseItem.slug}
+              sealRulingDetails={!progress.judgmentRevealed}
+            />
+          </div>
+        </div>
+      )}
+
+      {diagnosticKind && (
+        <DiagnosticTestModal
+          open
+          kind={diagnosticKind}
+          onClose={() => setDiagnosticKind(null)}
+          existingPre={store.profile.analytics.preTest}
+          onSubmit={store.submitDiagnosticTest}
+        />
+      )}
     </div>
   );
 }
-

@@ -6,7 +6,7 @@
   --surface-elevated: #1b1815;
   --parchment-ink: #efeae0;
   --stone-muted: #9a9286;
-  --brass: #c2a26d;
+  --brass: #c8a96a;
   --hairline: rgba(239, 234, 224, 0.14);
   --hairline-strong: rgba(239, 234, 224, 0.24);
 
@@ -59,10 +59,15 @@ body {
   letter-spacing: -0.02em;
 }
 
+.font-hero-slab {
+  font-family: var(--font-slab-hero), var(--font-serif), Georgia, serif;
+  letter-spacing: -0.025em;
+}
+
 .font-mono-citation {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
   font-size: 11px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -91,38 +96,38 @@ body {
   border: 1px solid var(--brass);
 }
 
-/* Archival Parchment & Storyboard Surfaces (for Case Study Workspace) */
+/* Museum Nocturne Elevated Plates & Storyboard Dialogues (for Case Study Workspace) */
 .parchment-card {
-  background: linear-gradient(160deg, #f6f2ea 0%, #ece6da 100%);
-  border: 1px solid rgba(24, 22, 21, 0.18);
-  color: #181615;
+  background: linear-gradient(160deg, #1b1815 0%, #161310 100%);
+  border: 1px solid rgba(239, 234, 224, 0.14);
+  color: #efeae0;
 }
 
 .comic-panel {
-  border: 1.5px solid #261b14;
-  box-shadow: 0 10px 26px rgba(14, 12, 10, 0.25);
+  border: 1px solid rgba(239, 234, 224, 0.16);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
   background: #141210;
 }
 
 .speech-bubble {
   position: relative;
-  background: rgba(246, 242, 234, 0.97);
-  color: #181615;
-  border: 1.5px solid #261b14;
-  border-radius: 6px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+  background: rgba(18, 16, 14, 0.94);
+  color: #efeae0;
+  border: 1px solid rgba(194, 162, 109, 0.42);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
 }
 
 .speech-bubble::after {
   content: "";
   position: absolute;
-  bottom: -9px;
+  bottom: -6px;
   left: 24px;
-  width: 14px;
-  height: 14px;
-  background: rgba(246, 242, 234, 0.97);
-  border-right: 1.5px solid #261b14;
-  border-bottom: 1.5px solid #261b14;
+  width: 10px;
+  height: 10px;
+  background: rgba(18, 16, 14, 0.94);
+  border-right: 1px solid rgba(194, 162, 109, 0.42);
+  border-bottom: 1px solid rgba(194, 162, 109, 0.42);
   transform: rotate(45deg);
 }
 
@@ -147,4 +152,211 @@ body {
 ::-webkit-scrollbar-thumb {
   background: rgba(194, 162, 109, 0.28);
   border-radius: 3px;
+}
+
+/* Museum Nocturne Gradient Button (Chambers Review) */
+@property --pos-x {
+  syntax: "<percentage>";
+  initial-value: 11.14%;
+  inherits: false;
+}
+
+@property --pos-y {
+  syntax: "<percentage>";
+  initial-value: 140%;
+  inherits: false;
+}
+
+@property --spread-x {
+  syntax: "<percentage>";
+  initial-value: 150%;
+  inherits: false;
+}
+
+@property --spread-y {
+  syntax: "<percentage>";
+  initial-value: 180.06%;
+  inherits: false;
+}
+
+@property --color-1 {
+  syntax: "<color>";
+  initial-value: #12100e;
+  inherits: false;
+}
+
+@property --color-2 {
+  syntax: "<color>";
+  initial-value: #1e1712;
+  inherits: false;
+}
+
+@property --color-3 {
+  syntax: "<color>";
+  initial-value: #3a2415;
+  inherits: false;
+}
+
+@property --color-4 {
+  syntax: "<color>";
+  initial-value: #6d4f28;
+  inherits: false;
+}
+
+@property --color-5 {
+  syntax: "<color>";
+  initial-value: #a5844d;
+  inherits: false;
+}
+
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 20deg;
+  inherits: true;
+}
+
+@property --border-color-1 {
+  syntax: "<color>";
+  initial-value: hsla(39, 46%, 60%, 0.24);
+  inherits: true;
+}
+
+@property --border-color-2 {
+  syntax: "<color>";
+  initial-value: hsla(39, 48%, 58%, 0.72);
+  inherits: true;
+}
+
+@property --stop-1 {
+  syntax: "<percentage>";
+  initial-value: 37.35%;
+  inherits: false;
+}
+
+@property --stop-2 {
+  syntax: "<percentage>";
+  initial-value: 61.36%;
+  inherits: false;
+}
+
+@property --stop-3 {
+  syntax: "<percentage>";
+  initial-value: 78.42%;
+  inherits: false;
+}
+
+@property --stop-4 {
+  syntax: "<percentage>";
+  initial-value: 89.52%;
+  inherits: false;
+}
+
+@property --stop-5 {
+  syntax: "<percentage>";
+  initial-value: 100%;
+  inherits: false;
+}
+
+@layer components {
+  .gradient-button {
+    position: relative;
+    appearance: none;
+    cursor: pointer;
+    background: radial-gradient(
+      var(--spread-x) var(--spread-y) at var(--pos-x) var(--pos-y),
+      var(--color-1) var(--stop-1),
+      var(--color-2) var(--stop-2),
+      var(--color-3) var(--stop-3),
+      var(--color-4) var(--stop-4),
+      var(--color-5) var(--stop-5)
+    );
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    transition:
+      --pos-x 0.5s,
+      --pos-y 0.5s,
+      --spread-x 0.5s,
+      --spread-y 0.5s,
+      --color-1 0.5s,
+      --color-2 0.5s,
+      --color-3 0.5s,
+      --color-4 0.5s,
+      --color-5 0.5s,
+      --border-angle 0.5s,
+      --border-color-1 0.5s,
+      --border-color-2 0.5s,
+      --stop-1 0.5s,
+      --stop-2 0.5s,
+      --stop-3 0.5s,
+      --stop-4 0.5s,
+      --stop-5 0.5s;
+  }
+
+  .gradient-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      var(--border-angle),
+      var(--border-color-1),
+      var(--border-color-2)
+    );
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .gradient-button:hover {
+    --pos-x: 0%;
+    --pos-y: 91.51%;
+    --spread-x: 120.24%;
+    --spread-y: 103.18%;
+    --color-1: #c8a96a;
+    --color-2: #9c743c;
+    --color-3: #5b3119;
+    --color-4: #24160f;
+    --color-5: #12100e;
+    --border-angle: 190deg;
+    --border-color-1: hsla(39, 55%, 78%, 0.16);
+    --border-color-2: hsla(39, 56%, 72%, 0.78);
+    --stop-1: 0%;
+    --stop-2: 12%;
+    --stop-3: 32%;
+    --stop-4: 71.34%;
+    --stop-5: 88%;
+  }
+
+  .gradient-button-variant {
+    --color-1: #12100e;
+    --color-2: #1b1815;
+    --color-3: #2e2821;
+    --color-4: #7b633c;
+    --color-5: #c8a96a;
+    --border-angle: 200deg;
+    --border-color-1: hsla(39, 52%, 75%, 0.58);
+    --border-color-2: hsla(39, 45%, 65%, 0.16);
+  }
+
+  .gradient-button-variant:hover {
+    --pos-x: 0%;
+    --pos-y: 95.51%;
+    --spread-x: 110.24%;
+    --spread-y: 110.2%;
+    --color-1: #12100e;
+    --color-2: #d9be8d;
+    --color-3: #7c5c30;
+    --color-4: #261d16;
+    --color-5: #12100e;
+    --stop-1: 0%;
+    --stop-2: 10%;
+    --stop-3: 35.44%;
+    --stop-4: 71.34%;
+    --stop-5: 90.76%;
+    --border-angle: 210deg;
+    --border-color-1: hsla(39, 52%, 78%, 0.22);
+    --border-color-2: hsla(39, 55%, 72%, 0.8);
+  }
 }

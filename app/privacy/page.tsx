@@ -1,4 +1,11 @@
 import Link from "next/link";
+import { JurisVerseNav } from "../components/JurisVerseNav";
+
+const PRIVACY_NAV_ITEMS = [
+  { label: "Courtroom", href: "/" },
+  { label: "Cases", href: "/#cases" },
+  { label: "Archive", href: "/privacy" },
+];
 
 export default function PrivacyPage() {
   return (
@@ -14,17 +21,10 @@ export default function PrivacyPage() {
           >
             JurisVerse
           </Link>
-          <nav
-            aria-label="Primary navigation"
-            className="flex items-center gap-6 text-[13px] text-[#9A9286]"
-          >
-            <Link href="/" className="transition hover:text-[#EFEAE0]">
-              Courtroom
-            </Link>
-            <Link href="/#cases" className="transition hover:text-[#EFEAE0]">
-              Cases
-            </Link>
-          </nav>
+          <JurisVerseNav
+            items={PRIVACY_NAV_ITEMS}
+            activeHref="/privacy"
+          />
         </div>
       </header>
 
@@ -51,8 +51,8 @@ export default function PrivacyPage() {
               </h2>
               <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#9A9286]">
                 <li>Discovered case facts, collected exhibits, and visited storyboard plates</li>
-                <li>Selected counsel or judicial roles, quiz responses, and unlocked seals</li>
-                <li>Optional local scholar credentials created on this device</li>
+                <li>Pre-ruling predictions, selected counsel/judicial roles, assessment responses, and unlocked seals</li>
+                <li>Optional local scholar nickname profiles (no passwords stored)</li>
                 <li>Drafted written submissions saved automatically in browser storage</li>
               </ul>
             </section>
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
                 Data control
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-[#9A9286]">
-                Open <strong className="font-medium text-[#EFEAE0]">Sign In / Dossier</strong> in the top navigation bar or inside any case workspace and choose{" "}
+                Open <strong className="font-medium text-[#EFEAE0]">Profile / Dossier</strong> in the top navigation bar or inside any case workspace and choose{" "}
                 <strong className="font-medium text-[#EFEAE0]">Reset Guest Data</strong> at any point to clear local storage.
               </p>
             </section>

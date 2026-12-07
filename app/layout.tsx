@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import {
+  Besley,
   Cormorant_Garamond,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
@@ -11,6 +12,13 @@ const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-serif",
+  display: "swap",
+});
+
+const besley = Besley({
+  subsets: ["latin"],
+  weight: ["800", "900"],
+  variable: "--font-slab-hero",
   display: "swap",
 });
 
@@ -61,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${jakarta.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${cormorant.variable} ${besley.variable} ${jakarta.variable} ${jetbrainsMono.variable} h-full`}
     >
       <body className="min-h-full flex flex-col antialiased">
         {children}

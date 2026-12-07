@@ -1,11 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import type { LandmarkCase } from "@/app/types/case";
-import { BookmarkCheck, BookmarkPlus, ExternalLink, FileText, SearchCheck } from "lucide-react";
+import type { LandmarkCase, LearningMode } from "@/app/types/case";
+import {
+  AlertTriangle,
+  BookOpen,
+  BookmarkCheck,
+  BookmarkPlus,
+  ClipboardCheck,
+  ExternalLink,
+  FileText,
+  Info,
+  SearchCheck,
+} from "lucide-react";
 
 interface FactsExhibitsStageProps {
   caseItem: LandmarkCase;
+  mode: LearningMode;
+  plainEnglish: boolean;
+  onTogglePlainEnglish: () => void;
+  onOpenGlossary: () => void;
+  preTestCompleted: boolean;
+  onOpenPreTest: () => void;
   discoveredFacts: number[];
   collectedExhibits: string[];
   onDiscoverFact: (index: number) => void;
@@ -15,6 +31,12 @@ interface FactsExhibitsStageProps {
 
 export function FactsExhibitsStage({
   caseItem,
+  mode,
+  plainEnglish,
+  onTogglePlainEnglish,
+  onOpenGlossary,
+  preTestCompleted,
+  onOpenPreTest,
   discoveredFacts,
   collectedExhibits,
   onDiscoverFact,
@@ -28,69 +50,134 @@ export function FactsExhibitsStage({
   const selectedExhibit =
     caseItem.exhibits.find((e) => e.id === selectedExhibitId) || caseItem.exhibits[0];
   const allFactsUnlocked = discoveredFacts.length >= caseItem.facts.length;
+  const showPlain = mode === "learn" && plainEnglish;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dcd2be] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(239,234,224,0.14)] pb-5">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-[#a32822]">
-            Stage 1 • Facts & Primary Legal Record
+          <span className="font-mono-citation text-[#C2A26D]">
+            Stage 01 · Facts &amp; Primary Legal Record
           </span>
-          <h2 className="font-serif-display mt-0.5 text-2xl font-bold text-[#0e2444]">
-            Explore Case Facts & Primary Sources
+          <h2 className="font-serif-display mt-1 text-2xl font-normal tracking-[-0.02em] text-[#EFEAE0] sm:text-3xl">
+            Explore Case Facts &amp; Primary Sources
           </h2>
         </div>
-        <div className="flex items-center gap-2 text-xs font-bold">
-          <span className="rounded-full border border-[#c99d48]/60 bg-[#f8eed2] px-3 py-1 text-[#0e2444]">
+
+        <div className="flex flex-wrap items-center gap-2 font-mono-citation text-[11px]">
+          {mode === "learn" && (
+            <>
+              <button
+                type="button"
+                onClick={onTogglePlainEnglish}
+                aria-pressed={plainEnglish}
+                className={`rounded-[3px] border px-3 py-1.5 transition ${
+                  plainEnglish
+                    ? "border-[#C2A26D] bg-[#C2A26D]/15 text-[#C2A26D]"
+                    : "border-[rgba(239,234,224,0.16)] bg-[#12100E] text-[#9A9286] hover:text-[#EFEAE0]"
+                }`}
+              >
+                {plainEnglish ? "Plain English: On" : "Plain English: Off"}
+              </button>
+              <button
+                type="button"
+                onClick={onOpenGlossary}
+                className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E] px-3 py-1.5 text-[#EFEAE0] transition hover:border-[#C2A26D] hover:text-[#C2A26D]"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-[#C2A26D]" />
+                Glossary
+              </button>
+            </>
+          )}
+          <span className="rounded-[3px] border border-[rgba(194,162,109,0.45)] bg-[#12100E] px-3 py-1.5 text-[#C2A26D]">
             Facts: {discoveredFacts.length}/{caseItem.facts.length}
           </span>
-          <span className="rounded-full border border-[#dcd2be] bg-white px-3 py-1 text-[#0e2444]">
+          <span className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] px-3 py-1.5 text-[#9A9286]">
             Exhibits: {collectedExhibits.length}/{caseItem.exhibits.length}
           </span>
         </div>
       </div>
 
-      {/* Constitutional Background */}
-      <div className="parchment-card rounded-xl p-4">
-        <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#785721]">
-          Constitutional Context
+      {/* Optional Baseline Pre-Test Prompt */}
+      {!preTestCompleted && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-[rgba(194,162,109,0.45)] bg-[#12100E] p-4">
+          <div className="flex items-start gap-2.5">
+            <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#C2A26D]" />
+            <div>
+              <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                Optional Diagnostic Pre-Test
+              </div>
+              <p className="mt-0.5 text-xs text-[#9A9286]">
+                Take a 6-question baseline before studying to measure your constitutional learning gain afterward (+15 XP).
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenPreTest}
+            className="rounded-[3px] border border-[#C2A26D] bg-[#1B1815] px-3.5 py-1.5 text-xs font-medium text-[#C2A26D] transition hover:bg-[#C2A26D] hover:text-[#12100E]"
+          >
+            Start Pre-Test
+          </button>
         </div>
-        <p className="mt-1 text-sm leading-relaxed text-[#221a11]">
-          {caseItem.constitutionalBackground}
+      )}
+
+      {/* Updated Law Note (e.g. Ratlam CrPC s.133 -> BNSS s.152) */}
+      {caseItem.updatedLawNote && (
+        <div className="rounded-[3px] border border-[#C2A26D]/55 bg-[#12100E] p-4">
+          <div className="flex items-center gap-2 font-mono-citation text-[10px] text-[#C2A26D]">
+            <Info className="h-3.5 w-3.5" />
+            {caseItem.updatedLawNote.title} · Effective {caseItem.updatedLawNote.effectiveDate}
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#EFEAE0]/90">
+            <strong className="font-medium text-[#EFEAE0]">
+              {caseItem.updatedLawNote.oldProvision} → {caseItem.updatedLawNote.newProvision}:
+            </strong>{" "}
+            {caseItem.updatedLawNote.summary}
+          </p>
+        </div>
+      )}
+
+      {/* Constitutional Background */}
+      <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-4 sm:p-5">
+        <div className="font-mono-citation text-[#C2A26D]">
+          {showPlain ? "Plain-English Context" : "Constitutional Context"}
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-[#EFEAE0]/90">
+          {showPlain ? caseItem.plainEnglishBackground : caseItem.constitutionalBackground}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Tap-to-Reveal Case Facts (+10 XP) */}
+        {/* Left: Tap-to-Inspect Case Facts (No passive XP farming) */}
         <div className="space-y-2.5 lg:col-span-5">
-          <h3 className="text-sm font-bold text-[#0e2444]">
-            1. Tap Each Fact Card (+10 XP each)
+          <h3 className="font-mono-citation text-[#9A9286]">
+            1. Inspect Case Facts ({discoveredFacts.length}/{caseItem.facts.length})
           </h3>
           {caseItem.facts.map((fact, idx) => {
             const unlocked = discoveredFacts.includes(idx);
+            const num = String(idx + 1).padStart(2, "0");
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => onDiscoverFact(idx)}
-                className={`w-full rounded-xl border-2 p-3.5 text-left text-sm transition ${
+                className={`w-full rounded-[3px] border p-3.5 text-left text-sm transition ${
                   unlocked
-                    ? "border-[#177f7f] bg-[#edf8f8] text-[#172030]"
-                    : "border-[#dcd2be] bg-white text-[#5a6578] hover:border-[#c99d48]"
+                    ? "border-[rgba(194,162,109,0.55)] bg-[#12100E] text-[#EFEAE0]"
+                    : "border-[rgba(239,234,224,0.14)] bg-[#12100E]/65 text-[#9A9286] hover:border-[rgba(194,162,109,0.4)] hover:text-[#EFEAE0]"
                 }`}
               >
-                <div className="flex items-start gap-2.5">
+                <div className="flex items-start gap-3">
                   <span className="mt-0.5 shrink-0">
                     {unlocked ? (
-                      <SearchCheck className="h-4 w-4 text-[#177f7f]" />
+                      <SearchCheck className="h-4 w-4 text-[#C2A26D]" />
                     ) : (
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0e2444] text-[10px] font-bold text-white">
-                        {idx + 1}
-                      </span>
+                      <span className="font-mono-citation text-[#C2A26D]">{num}</span>
                     )}
                   </span>
-                  <span className={unlocked ? "font-medium leading-relaxed" : "font-semibold"}>
-                    {unlocked ? fact : `Tap to inspect Case Fact #${idx + 1}`}
+                  <span className={unlocked ? "font-normal leading-relaxed" : "font-medium"}>
+                    {unlocked ? fact : `Inspect Case Fact #${idx + 1}`}
                   </span>
                 </div>
               </button>
@@ -99,18 +186,18 @@ export function FactsExhibitsStage({
         </div>
 
         {/* Right: Primary Source Exhibit Browser */}
-        <div className="rounded-2xl border border-[#dcd2be] bg-white p-4 shadow-sm lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eee7d8] pb-3">
-            <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#0e2444]">
-              <FileText className="h-4 w-4 text-[#c99d48]" />
-              2. Primary Legal Exhibits
+        <div className="rounded-[4px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-4 sm:p-5 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(239,234,224,0.14)] pb-3">
+            <h3 className="flex items-center gap-2 font-mono-citation text-[#EFEAE0]">
+              <FileText className="h-3.5 w-3.5 text-[#C2A26D]" />
+              2. Primary Legal Exhibits ({caseItem.exhibits.length})
             </h3>
-            <span className="text-[11px] text-[#5a6578]">
-              Citations from official Constitution & Supreme Court Reports
+            <span className="text-[11px] text-[#9A9286]">
+              Constitution, Statutes &amp; Supreme Court Record
             </span>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-3.5 flex flex-wrap gap-1.5">
             {caseItem.exhibits.map((exhibit) => {
               const selected = selectedExhibit?.id === exhibit.id;
               const collected = collectedExhibits.includes(exhibit.id);
@@ -119,10 +206,10 @@ export function FactsExhibitsStage({
                   key={exhibit.id}
                   type="button"
                   onClick={() => setSelectedExhibitId(exhibit.id)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-[3px] border px-2.5 py-1.5 text-xs font-normal transition ${
                     selected
-                      ? "border-[#0e2444] bg-[#0e2444] text-white"
-                      : "border-[#dcd2be] bg-[#faf7f0] text-[#172030] hover:bg-[#f0e9d9]"
+                      ? "border-[#EFEAE0] bg-[#EFEAE0] text-[#12100E]"
+                      : "border-[rgba(239,234,224,0.14)] bg-[#1B1815] text-[#9A9286] hover:border-[rgba(194,162,109,0.45)] hover:text-[#EFEAE0]"
                   }`}
                 >
                   {collected ? "✓ " : ""}
@@ -133,13 +220,13 @@ export function FactsExhibitsStage({
           </div>
 
           {selectedExhibit && (
-            <div className="mt-4 space-y-3 rounded-xl border border-[#e7decb] bg-[#fcfaf4] p-4">
+            <div className="mt-4 space-y-3.5 rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#1B1815] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span
-                  className={`rounded px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                  className={`rounded-[2px] border px-2 py-0.5 font-mono-citation text-[10px] ${
                     selectedExhibit.classification === "Historical fact"
-                      ? "bg-[#f4e7ca] text-[#73551f]"
-                      : "bg-[#e3edf7] text-[#1d4570]"
+                      ? "border-[rgba(194,162,109,0.4)] bg-[#12100E] text-[#C2A26D]"
+                      : "border-[rgba(239,234,224,0.2)] bg-[#12100E] text-[#EFEAE0]"
                   }`}
                 >
                   {selectedExhibit.classification}
@@ -148,34 +235,35 @@ export function FactsExhibitsStage({
                   href={selectedExhibit.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#a32822] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C2A26D] underline-offset-4 transition hover:text-[#EFEAE0] hover:underline"
                 >
                   Open Primary Source <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
 
-              <h4 className="font-serif-display text-lg font-bold text-[#0e2444]">
+              <h4 className="font-serif-display text-xl font-normal text-[#EFEAE0]">
                 {selectedExhibit.title}
               </h4>
-              <p className="text-xs leading-relaxed text-[#5a6578]">
-                {selectedExhibit.summary}
+              <p className="text-xs leading-relaxed text-[#9A9286]">
+                {showPlain ? selectedExhibit.plainEnglish : selectedExhibit.summary}
               </p>
 
-              <blockquote className="border-l-4 border-[#c99d48] bg-white px-3.5 py-2.5 font-serif-display text-sm italic leading-relaxed text-[#172030]">
+              <blockquote className="border-l-2 border-[#C2A26D] bg-[#12100E] px-4 py-3 font-serif-display text-base italic leading-relaxed text-[#EFEAE0]">
                 {selectedExhibit.extract}
               </blockquote>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="text-[11px] text-[#5a6578]">
-                  <strong>Source:</strong> {selectedExhibit.sourceLabel} • {selectedExhibit.sourceLocator}
+                <span className="text-[11px] text-[#9A9286]">
+                  <strong className="font-medium text-[#EFEAE0]">Source:</strong>{" "}
+                  {selectedExhibit.sourceLabel} · {selectedExhibit.sourceLocator}
                 </span>
                 <button
                   type="button"
                   onClick={() => onToggleExhibit(selectedExhibit.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-xs font-medium transition ${
                     collectedExhibits.includes(selectedExhibit.id)
-                      ? "border-[#1c6f46] bg-[#e7f4ec] text-[#1c6f46]"
-                      : "border-[#0e2444] bg-white text-[#0e2444] hover:bg-[#0e2444] hover:text-white"
+                      ? "border-[#C2A26D] bg-[#C2A26D]/15 text-[#C2A26D]"
+                      : "border-[rgba(239,234,224,0.22)] bg-[#12100E] text-[#EFEAE0] hover:border-[#C2A26D]"
                   }`}
                 >
                   {collectedExhibits.includes(selectedExhibit.id) ? (
@@ -194,19 +282,47 @@ export function FactsExhibitsStage({
         </div>
       </div>
 
-      <div className="flex justify-end pt-2">
+      {/* Common Misconceptions Watchlist */}
+      <div className="rounded-[4px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-4 sm:p-5">
+        <div className="flex items-center gap-2 font-mono-citation text-[#C2A26D]">
+          <AlertTriangle className="h-3.5 w-3.5" />
+          Common Misconceptions to Watch For
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          {caseItem.commonMisconceptions.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#1B1815] p-3.5"
+            >
+              <div className="font-mono-citation text-[9px] text-[#e6b8af]">
+                Myth
+              </div>
+              <p className="mt-1 text-xs font-medium leading-snug text-[#EFEAE0]">
+                {item.myth}
+              </p>
+              <div className="mt-2.5 font-mono-citation text-[9px] text-[#84b891]">
+                Constitutional Reality
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[#9A9286]">
+                {item.reality}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex justify-end border-t border-[rgba(239,234,224,0.1)] pt-4">
         <button
           type="button"
           disabled={!allFactsUnlocked}
           onClick={onContinue}
-          className="rounded-xl bg-[#177f7f] px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-[#126868] disabled:cursor-not-allowed disabled:opacity-45"
+          className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {allFactsUnlocked
-            ? "Continue to Storyboard Mode →"
+            ? "Continue to Storyboard →"
             : `Reveal all ${caseItem.facts.length} facts to continue (${discoveredFacts.length}/${caseItem.facts.length})`}
         </button>
       </div>
     </div>
   );
 }
-

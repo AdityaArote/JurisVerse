@@ -5,46 +5,57 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CameraPreset } from "@/app/types/case";
+import { PRESET_TO_SHOT_ID, type ShotId } from "@/data/courtroom/shots";
+import { CameraDirector } from "./CameraDirector";
 import {
+  createAisleRunnerTexture,
+  createBankerLamp,
   createConstitutionCoverTexture,
+  createCounselChair,
   createDrapedFlag,
   createDustSpriteTexture,
   createFlutedColumn,
   createFramedPortrait,
+  createGlassLawCabinet,
+  createGreenLeatherTexture,
   createIndianFlagTexture,
-  createLawBookshelfTexture,
-  createMarbleTexture,
-  createPottedPalm,
   createJudgeChair,
+  createLawBookshelfTexture,
+  createPedimentedDoorway,
+  createPottedPalm,
+  createVolumetricShaftTexture,
   createWallSconce,
   createWoodMaps,
+  deriveSurfaceMapsFromImage,
 } from "./threeHelpers";
 import {
   animateCourtroomCharacters,
   loadAndPopulateCourtroomCharacters,
   type AnimatedCharacter,
 } from "./threeCharacters";
+import {
+  createCourtroomComposer,
+  type CourtroomComposerHandle,
+} from "./courtroomPostProcessing";
 
 interface Courtroom3DCanvasProps {
   preset: CameraPreset;
+  shotId?: ShotId;
+  freeLook?: boolean;
+  reducedMotion?: boolean;
+  longSpeechActive?: boolean;
+  speakerHoldMs?: number;
   heroMode?: boolean;
   paused?: boolean;
 }
 
-const PRESET_VECTORS: Record<
-  CameraPreset,
-  { pos: [number, number, number]; look: [number, number, number] }
-> = {
-  hall: { pos: [0, 2.9, 8.9], look: [0, 1.38, -2.8] },
-  bench: { pos: [0, 2.55, 0.9], look: [0, 2.15, -4.6] },
-  podium: { pos: [1.48, 1.92, -2.15], look: [-0.08, 1.48, -0.92] },
-  petitioner: { pos: [-4.55, 1.85, 0.15], look: [-2.55, 1.18, 1.75] },
-  state: { pos: [4.55, 1.85, 0.15], look: [2.55, 1.18, 1.75] },
-  constitution: { pos: [2.75, 1.55, 2.22], look: [2.25, 0.96, 1.24] },
-};
-
 export function Courtroom3DCanvas({
   preset,
+  shotId,
+  freeLook = false,
+  reducedMotion = false,
+  longSpeechActive = false,
+  speakerHoldMs = 500,
   heroMode = false,
   paused = false,
 }: Courtroom3DCanvasProps) {
@@ -52,12 +63,33 @@ export function Courtroom3DCanvas({
   const [webglError, setWebglError] = useState(false);
   const [castLoaded, setCastLoaded] = useState(false);
 
-  const cameraGoalRef = useRef(new THREE.Vector3(...PRESET_VECTORS.hall.pos));
-  const targetGoalRef = useRef(new THREE.Vector3(...PRESET_VECTORS.hall.look));
-  const transitioningRef = useRef(false);
-  const userInteractedRef = useRef(false);
+  const effectiveShotId = shotId ?? PRESET_TO_SHOT_ID[preset];
+
+  const directorRef = useRef<CameraDirector | null>(null);
+  const initialShotRef = useRef<ShotId>(effectiveShotId);
+  const freeLookRef = useRef(freeLook);
+  const reducedMotionRef = useRef(reducedMotion);
+  const longSpeechActiveRef = useRef(longSpeechActive);
+  const speakerHoldMsRef = useRef(speakerHoldMs);
+  const isPortraitMobileRef = useRef(false);
   const pausedRef = useRef(paused);
   const onResizeRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    freeLookRef.current = freeLook;
+  }, [freeLook]);
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion;
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    longSpeechActiveRef.current = longSpeechActive;
+  }, [longSpeechActive]);
+
+  useEffect(() => {
+    speakerHoldMsRef.current = speakerHoldMs;
+  }, [speakerHoldMs]);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -67,14 +99,12 @@ export function Courtroom3DCanvas({
   }, [paused]);
 
   useEffect(() => {
-    const next = PRESET_VECTORS[preset];
-    cameraGoalRef.current.set(...next.pos);
-    targetGoalRef.current.set(...next.look);
-    transitioningRef.current = true;
-    if (preset === "hall") {
-      userInteractedRef.current = false;
-    }
-  }, [preset]);
+    initialShotRef.current = effectiveShotId;
+    directorRef.current?.requestShot(effectiveShotId, {
+      immediate: heroMode || speakerHoldMsRef.current === 0,
+      holdMs: speakerHoldMsRef.current,
+    });
+  }, [effectiveShotId, heroMode]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -101,119 +131,178 @@ export function Courtroom3DCanvas({
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.04;
 
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x12100e);
-    scene.fog = new THREE.FogExp2(0x12100e, 0.02);
+    scene.fog = new THREE.FogExp2(0x12100e, 0.032);
 
-    // Subtle Studio Reflection Environment for Mahogany Clearcoat & Antique Gold
+    // Subtle dark-studio reflections for polished teak & antique brass
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.22;
 
-    const initialFov = w < 640 ? 60 : heroMode ? 48 : 50;
-    const camera = new THREE.PerspectiveCamera(initialFov, w / h, 0.1, 65);
-    camera.position.copy(cameraGoalRef.current);
+    isPortraitMobileRef.current = w < 640;
+    const initialFov = w < 640 ? 54 : heroMode ? 44 : 45;
+    const camera = new THREE.PerspectiveCamera(initialFov, w / h, 0.1, 60);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.target.copy(targetGoalRef.current);
-    controls.minDistance = 2.1;
-    controls.maxDistance = 14.5;
-    controls.minPolarAngle = 0.25;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.enablePan = true;
+    controls.dampingFactor = 0.05;
+    controls.enablePan = false;
+    controls.enabled = false;
 
-    const onControlStart = () => {
-      transitioningRef.current = false;
-      userInteractedRef.current = true;
-    };
-    controls.addEventListener("start", onControlStart);
+    const director = new CameraDirector(camera, controls, initialShotRef.current);
+    directorRef.current = director;
 
-    // Load External High-Resolution Textures
+    // Track derived GPU textures for cleanup
+    const derivedTextures: THREE.Texture[] = [];
     const loader = new THREE.TextureLoader();
-    const loadTex = (url: string, rx = 1, ry = 1) => {
-      const tex = loader.load(url);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      if (rx !== 1 || ry !== 1) {
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(rx, ry);
-      }
-      return tex;
-    };
 
-    const mahoganyWallTex = loadTex("/images/textures/mahogany-panel.jpg", 2, 1);
-    const ashokaEmblemTex = loadTex("/images/textures/ashoka-emblem.jpg");
-    const ambedkarTex = loadTex("/images/textures/ambedkar-portrait.jpg");
-    const gandhiTex = loadTex("/images/textures/gandhi-portrait.jpg");
-
-    const woodMaps = createWoodMaps(3, 1);
-    const floorMaps = createWoodMaps(5, 7);
-    const marbleTex = createMarbleTexture(2, 2);
+    const teakMaps = createWoodMaps(3, 1, "teak");
+    const darkTeakMaps = createWoodMaps(2, 1, "darkTeak");
+    const floorMaps = createWoodMaps(5, 7, "floor");
+    const runnerTex = createAisleRunnerTexture(1, 5);
+    const greenLeatherTex = createGreenLeatherTexture(1, 1);
     const bookshelfTex = createLawBookshelfTexture();
-    bookshelfTex.repeat.set(3, 1);
     const flagTex = createIndianFlagTexture();
     const constitutionTex = createConstitutionCoverTexture();
+    const shaftTex = createVolumetricShaftTexture();
 
-    // Fast Physically Calibrated Standard Materials (avoids heavy multi-lobe clearcoat/transmission shader stalls)
-    const mahoganyWallMat = new THREE.MeshStandardMaterial({
-      map: mahoganyWallTex,
-      roughness: 0.42,
-      metalness: 0.05,
-    });
-    const mahoganyMat = new THREE.MeshStandardMaterial({
-      map: woodMaps.map,
-      roughnessMap: woodMaps.roughnessMap,
-      roughness: 0.4,
-      metalness: 0.05,
-    });
-    const darkMahoganyMat = new THREE.MeshStandardMaterial({
-      color: 0x3b1b0e,
-      roughnessMap: woodMaps.roughnessMap,
-      roughness: 0.45,
-      metalness: 0.05,
-    });
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: floorMaps.map,
-      roughnessMap: floorMaps.roughnessMap,
-      roughness: 0.36,
-      metalness: 0.04,
-    });
-    const marbleMat = new THREE.MeshStandardMaterial({
-      map: marbleTex,
-      roughness: 0.45,
-      metalness: 0.04,
-    });
-    const marbleTrimMat = new THREE.MeshStandardMaterial({
-      color: 0xdccab0,
-      roughness: 0.38,
-    });
-    const burgundyLeather = new THREE.MeshStandardMaterial({
-      color: 0x5d1720,
+    const teakPanelMat = new THREE.MeshStandardMaterial({
+      color: 0xa48066,
       roughness: 0.44,
       metalness: 0.05,
     });
-    const blackLeather = new THREE.MeshStandardMaterial({
-      color: 0x17181c,
+    const teakSideWallMat = new THREE.MeshStandardMaterial({
+      color: 0x927056,
+      roughness: 0.46,
+      metalness: 0.05,
+    });
+    const emblemPanelMat = new THREE.MeshStandardMaterial({
+      color: 0xf4e3bd,
+      roughness: 0.28,
+      metalness: 0.42,
+    });
+
+    const mahoganyWallTex = loader.load("/images/textures/mahogany-panel.jpg", (tex) => {
+      const img = tex.image as HTMLImageElement | undefined;
+      if (!img) return;
+      const maps = deriveSurfaceMapsFromImage(img, 2, 1, 2.5, 0.28, 0.56);
+      mahoganyWallTex.normalMapRef = maps.normalMap;
+      teakPanelMat.normalMap = maps.normalMap;
+      teakPanelMat.normalScale.set(0.85, 0.85);
+      teakPanelMat.roughnessMap = maps.roughnessMap;
+      teakPanelMat.needsUpdate = true;
+
+      const sideMaps = deriveSurfaceMapsFromImage(img, 5, 2, 2.2, 0.3, 0.58);
+      teakSideWallMat.normalMap = sideMaps.normalMap;
+      teakSideWallMat.normalScale.set(0.8, 0.8);
+      teakSideWallMat.roughnessMap = sideMaps.roughnessMap;
+      teakSideWallMat.needsUpdate = true;
+      derivedTextures.push(
+        maps.normalMap,
+        maps.roughnessMap,
+        sideMaps.normalMap,
+        sideMaps.roughnessMap
+      );
+    }) as THREE.Texture & { normalMapRef?: THREE.Texture };
+    mahoganyWallTex.colorSpace = THREE.SRGBColorSpace;
+    mahoganyWallTex.wrapS = THREE.RepeatWrapping;
+    mahoganyWallTex.wrapT = THREE.RepeatWrapping;
+    mahoganyWallTex.repeat.set(2, 1);
+    mahoganyWallTex.anisotropy = 4;
+    teakPanelMat.map = mahoganyWallTex;
+
+    const sideWallTex = mahoganyWallTex.clone();
+    sideWallTex.repeat.set(5, 2);
+    sideWallTex.needsUpdate = true;
+    teakSideWallMat.map = sideWallTex;
+
+    const ashokaEmblemTex = loader.load("/images/textures/ashoka-emblem.jpg", (tex) => {
+      const img = tex.image as HTMLImageElement | undefined;
+      if (!img) return;
+      const maps = deriveSurfaceMapsFromImage(img, 1, 1, 3.6, 0.2, 0.45);
+      emblemPanelMat.normalMap = maps.normalMap;
+      emblemPanelMat.normalScale.set(1.15, 1.15);
+      emblemPanelMat.roughnessMap = maps.roughnessMap;
+      emblemPanelMat.needsUpdate = true;
+      derivedTextures.push(maps.normalMap, maps.roughnessMap);
+    });
+    ashokaEmblemTex.colorSpace = THREE.SRGBColorSpace;
+    ashokaEmblemTex.anisotropy = 4;
+    emblemPanelMat.map = ashokaEmblemTex;
+
+    const loadPortrait = (url: string) => {
+      const t = loader.load(url);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    };
+    const ambedkarTex = loadPortrait("/images/textures/ambedkar-portrait.jpg");
+    const gandhiTex = loadPortrait("/images/textures/gandhi-portrait.jpg");
+
+    // Calibrated Burmese Teak, Brass, Obsidian Leather & Inlay Materials
+    const teakMat = new THREE.MeshStandardMaterial({
+      map: teakMaps.map,
+      normalMap: teakMaps.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: teakMaps.roughnessMap,
       roughness: 0.42,
+      metalness: 0.05,
+    });
+    const darkTeakMat = new THREE.MeshStandardMaterial({
+      map: darkTeakMaps.map,
+      normalMap: darkTeakMaps.normalMap,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughnessMap: darkTeakMaps.roughnessMap,
+      roughness: 0.45,
       metalness: 0.06,
     });
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xd9ad52,
-      metalness: 0.85,
-      roughness: 0.26,
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorMaps.map,
+      normalMap: floorMaps.normalMap,
+      normalScale: new THREE.Vector2(0.65, 0.65),
+      roughnessMap: floorMaps.roughnessMap,
+      roughness: 0.22,
+      metalness: 0.08,
+      envMapIntensity: 0.9,
     });
-    const bookshelfMat = new THREE.MeshStandardMaterial({
-      map: bookshelfTex,
-      roughness: 0.72,
+    const runnerMat = new THREE.MeshStandardMaterial({
+      map: runnerTex,
+      roughness: 0.9,
+      metalness: 0.02,
+    });
+    const blackLeatherMat = new THREE.MeshStandardMaterial({
+      color: 0x151416,
+      roughness: 0.44,
+      metalness: 0.06,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xc2a26d,
+      metalness: 0.86,
+      roughness: 0.24,
+    });
+    const greenLeatherMat = new THREE.MeshStandardMaterial({
+      map: greenLeatherTex,
+      roughness: 0.56,
+      metalness: 0.03,
+    });
+    const greenGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x165236,
+      emissive: 0x1e6e46,
+      emissiveIntensity: 0.48,
+      roughness: 0.18,
+      metalness: 0.12,
+    });
+    const burgundyMat = new THREE.MeshStandardMaterial({
+      color: 0x4f151b,
+      roughness: 0.52,
+      metalness: 0.04,
     });
 
     const addBox = (
@@ -234,156 +323,220 @@ export function Courtroom3DCanvas({
       return m;
     };
 
-    // 1. Floor & Warm Marble Inlay Border
+    // 1. Polished Dark Wood Floor & Charcoal Woven Central Runner (No bright marble strip)
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 28), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.z = 1.5;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const marbleCenterFloor = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 12.5), marbleMat);
-    marbleCenterFloor.rotation.x = -Math.PI / 2;
-    marbleCenterFloor.position.set(0, 0.008, 2.2);
-    marbleCenterFloor.receiveShadow = true;
-    scene.add(marbleCenterFloor);
+    const centerRunner = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 11.8), runnerMat);
+    centerRunner.rotation.x = -Math.PI / 2;
+    centerRunner.position.set(0, 0.008, 2.35);
+    centerRunner.receiveShadow = true;
+    scene.add(centerRunner);
 
-    // 2. Curved / Recessed Rear Mahogany Rotunda Wall + Entablature Cornice
-    addBox(9.2, 6.2, 0.35, 0, 3.1, -6.5, mahoganyWallMat);
-    addBox(18.5, 0.55, 0.7, 0, 6.45, -6.15, marbleMat);
-    addBox(18.5, 0.22, 0.88, 0, 6.82, -6.05, marbleTrimMat);
+    // 2. Floor-to-Ceiling Carved Burmese Teak Walls, Cornices & Dark Coffered Ceiling
+    addBox(9.2, 6.2, 0.35, 0, 3.1, -6.5, teakPanelMat);
+    addBox(19.0, 0.55, 0.72, 0, 6.45, -6.15, darkTeakMat);
+    addBox(19.0, 0.22, 0.9, 0, 6.82, -6.05, darkTeakMat);
 
-    // Classical Marble Piers Left & Right
-    for (const side of [-1, 1]) {
-      addBox(3.4, 6.2, 0.52, side * 6.45, 3.1, -6.15, marbleMat);
-      // Lower Mahogany Dado & Bookshelf Wings
-      addBox(4.2, 3.0, 0.32, side * 7.2, 1.5, -5.82, bookshelfMat);
-      addBox(0.32, 3.1, 15.0, side * 9.1, 1.55, 1.4, bookshelfMat);
-      addBox(0.35, 3.3, 15.0, side * 9.25, 4.75, 1.4, marbleMat);
+    // Subtle dark timber ceiling beams vanishing into shadow
+    for (const bz of [-4.2, -1.2, 1.8, 4.8]) {
+      addBox(18.6, 0.28, 0.38, 0, 6.85, bz, darkTeakMat, false);
     }
 
-    // 4 Fluted Classical Marble Columns
+    // Carved Teak Rear Flanking Piers, Side Walls, Pedimented Doorways & Restrained Glass Law Cabinets
+    for (const side of [-1, 1] as const) {
+      addBox(3.6, 6.2, 0.52, side * 6.55, 3.1, -6.15, teakPanelMat);
+      addBox(0.38, 6.4, 15.6, side * 9.25, 3.2, 1.4, teakSideWallMat);
+      addBox(0.45, 0.42, 15.6, side * 9.08, 6.45, 1.4, darkTeakMat, false);
+
+      // Baseboard dado molding along side walls
+      addBox(0.24, 0.22, 15.4, side * 9.0, 0.11, 1.4, darkTeakMat);
+
+      // Pedimented Classical Side Doorways matching museum reference
+      for (const dz of [-1.6, 2.8]) {
+        const door = createPedimentedDoorway(darkTeakMat, teakMat, brassMat);
+        door.position.set(side * 9.0, 0, dz);
+        door.rotation.y = side * -Math.PI / 2;
+        scene.add(door);
+      }
+
+      // Rear Flanking Pedimented Doorway (tucked beside columns)
+      const rearDoor = createPedimentedDoorway(darkTeakMat, teakMat, brassMat);
+      rearDoor.scale.setScalar(0.84);
+      rearDoor.position.set(side * 4.95, 0, -5.94);
+      scene.add(rearDoor);
+
+      // Single restrained glass-fronted dark teak law cabinet in outer flank bay
+      const cabinet = createGlassLawCabinet(
+        2.15,
+        2.35,
+        0.34,
+        bookshelfTex,
+        darkTeakMat,
+        brassMat
+      );
+      cabinet.position.set(side * 7.5, 1.18, -5.78);
+      scene.add(cabinet);
+    }
+
+    // 4 Fluted Carved Burmese Teak Pilasters with Antique Brass Collars
     for (const cx of [-4.15, -3.45, 3.45, 4.15]) {
       const col = createFlutedColumn(
-        cx === -3.45 || cx === 3.45 ? 0.31 : 0.26,
-        cx === -3.45 || cx === 3.45 ? 0.36 : 0.3,
+        cx === -3.45 || cx === 3.45 ? 0.3 : 0.25,
+        cx === -3.45 || cx === 3.45 ? 0.35 : 0.29,
         6.18,
-        marbleMat,
-        marbleTrimMat
+        teakMat,
+        brassMat
       );
       col.position.set(cx, 0, cx === -3.45 || cx === 3.45 ? -5.65 : -5.95);
       scene.add(col);
     }
 
-    // 3. Sculpted Gilded Ashoka Lion Capital & "सत्यमेव जयते" Centerpiece
+    // 3. Sculpted Gold-Leaf Ashoka Lion Capital Relief & Brass Frame Molding
+    const emblemFrame = new THREE.Mesh(new THREE.BoxGeometry(3.38, 3.38, 0.1), darkTeakMat);
+    emblemFrame.position.set(0, 4.25, -6.29);
+    scene.add(emblemFrame);
+
     const emblemBacking = new THREE.Mesh(
-      new THREE.BoxGeometry(3.25, 3.25, 0.14),
-      new THREE.MeshStandardMaterial({
-        map: ashokaEmblemTex,
-        roughness: 0.34,
-        metalness: 0.22,
-      })
+      new THREE.BoxGeometry(3.16, 3.16, 0.14),
+      emblemPanelMat
     );
-    emblemBacking.position.set(0, 4.35, -6.26);
+    emblemBacking.position.set(0, 4.25, -6.24);
     emblemBacking.receiveShadow = true;
     scene.add(emblemBacking);
 
-    // 4. Twin Draped Indian National Flags Flanking Centerpiece
-    for (const side of [-1, 1] as const) {
-      const flag = createDrapedFlag(flagTex, darkMahoganyMat, goldMat, side);
-      flag.position.set(side * 2.15, 0.52, -5.35);
-      scene.add(flag);
-    }
+    // 4. Single Dignified Indian National Flag on Brass Stand at Stage Right
+    const flag = createDrapedFlag(flagTex, darkTeakMat, brassMat, 1);
+    flag.position.set(2.15, 0.52, -5.35);
+    scene.add(flag);
 
-    // 5. Framed Portraits of Dr. B.R. Ambedkar (Left) & Mahatma Gandhi (Right)
-    const ambedkarPortrait = createFramedPortrait(ambedkarTex, darkMahoganyMat, goldMat);
-    ambedkarPortrait.position.set(-6.45, 4.35, -5.82);
+    // 5. Thin Brass Museum-Framed Jurist Portraits with Overhead Picture Lights
+    const ambedkarPortrait = createFramedPortrait(ambedkarTex, darkTeakMat, brassMat);
+    ambedkarPortrait.position.set(-6.35, 4.2, -5.8);
     ambedkarPortrait.rotation.y = 0.14;
     scene.add(ambedkarPortrait);
 
-    const gandhiPortrait = createFramedPortrait(gandhiTex, darkMahoganyMat, goldMat);
-    gandhiPortrait.position.set(6.45, 4.35, -5.82);
+    const gandhiPortrait = createFramedPortrait(gandhiTex, darkTeakMat, brassMat);
+    gandhiPortrait.position.set(6.35, 4.2, -5.8);
     gandhiPortrait.rotation.y = -0.14;
     scene.add(gandhiPortrait);
 
-    // 6. Glowing Brass Wall Sconces with Fast Additive Halo Sprites (replaces heavy UnrealBloomPass)
+    // 6. Restrained Brass Wall Sconces + Warm Pool Point Lights
     const sconceHaloTex = createDustSpriteTexture();
     const sconceHaloMat = new THREE.SpriteMaterial({
       map: sconceHaloTex,
-      color: 0xffcf7d,
+      color: 0xffb85c,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.44,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    for (const sx of [-7.7, -5.1, 5.1, 7.7]) {
-      const sconce = createWallSconce(goldMat);
-      sconce.position.set(sx, 4.1, -5.85);
+    for (const sx of [-7.85, -5.0, 5.0, 7.85]) {
+      const sconce = createWallSconce(brassMat);
+      sconce.position.set(sx, 4.05, -5.84);
       scene.add(sconce);
 
       const halo = new THREE.Sprite(sconceHaloMat);
-      halo.position.set(sx, 4.24, -5.66);
-      halo.scale.set(0.95, 0.95, 1);
+      halo.position.set(sx, 4.18, -5.65);
+      halo.scale.set(0.85, 0.85, 1);
       scene.add(halo);
 
-      const pLight = new THREE.PointLight(0xffb866, 2.2, 6.5, 1.7);
-      pLight.position.set(sx, 4.25, -5.5);
+      const pLight = new THREE.PointLight(0xffa947, 1.45, 5.2, 1.85);
+      pLight.position.set(sx, 4.2, -5.5);
       scene.add(pLight);
     }
 
-    // 7. Elevated Judge Dais, Paneled Bench, Monitors, Mics & 5 Burgundy Chairs
-    addBox(11.6, 0.48, 3.8, 0, 0.24, -4.15, darkMahoganyMat);
-    // Main Bench Front with Recessed Molding Trim
-    addBox(9.6, 1.18, 0.92, 0, 1.07, -2.75, mahoganyMat);
-    addBox(9.8, 0.09, 1.14, 0, 1.7, -2.75, darkMahoganyMat);
+    // 7. Elevated Judge Dais, Paneled Bench, Tufted Black Leather Chairs, Banker Lamps & Nameplates
+    addBox(11.6, 0.48, 3.8, 0, 0.24, -4.15, darkTeakMat);
+    addBox(9.6, 1.18, 0.92, 0, 1.07, -2.75, teakMat);
+    addBox(9.8, 0.09, 1.14, 0, 1.7, -2.75, darkTeakMat);
 
     // Molded Trim Dividers on Bench Front
     for (let px = -4.2; px <= 4.21; px += 1.4) {
-      addBox(0.12, 1.05, 0.08, px, 1.07, -2.27, darkMahoganyMat);
+      addBox(0.12, 1.05, 0.08, px, 1.07, -2.27, darkTeakMat);
     }
 
-    const monitorMat = new THREE.MeshStandardMaterial({
-      color: 0x0b162a,
-      emissive: 0x10284d,
-      emissiveIntensity: 0.45,
-      roughness: 0.2,
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xe6dbc4, roughness: 0.82 });
+    const bookCoverMat = new THREE.MeshStandardMaterial({
+      map: constitutionTex,
+      roughness: 0.42,
     });
-    const screenFrameMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.4 });
 
     for (const [idx, x] of [-3.2, -1.6, 0, 1.6, 3.2].entries()) {
-      const chair = createJudgeChair(idx === 2, burgundyLeather, darkMahoganyMat, goldMat);
+      const chair = createJudgeChair(idx === 2, blackLeatherMat, darkTeakMat, brassMat);
       chair.position.set(x, 0.48, -4.25);
       scene.add(chair);
 
-      // Low-profile Sleek Monitor on Bench (so judges' shoulders & faces stay clearly visible)
-      addBox(0.64, 0.22, 0.04, x, 1.82, -2.92, screenFrameMat);
-      addBox(0.58, 0.18, 0.045, x, 1.82, -2.91, monitorMat, false);
-      addBox(0.1, 0.08, 0.08, x, 1.73, -2.95, screenFrameMat);
+      // Engraved Brass Nameplate along front edge of Judges' Bench
+      const nameplate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.065, 0.025), brassMat);
+      nameplate.position.set(x, 1.56, -2.27);
+      scene.add(nameplate);
 
-      // Gooseneck Microphone
+      // Leather-Bound Law Volumes on Bench
+      if (idx % 2 === 0) {
+        addBox(0.32, 0.055, 0.24, x - 0.36, 1.775, -2.78, burgundyMat);
+        addBox(0.3, 0.05, 0.22, x - 0.36, 1.828, -2.78, blackLeatherMat);
+      }
+
+      // Gooseneck Brass Microphone
       const mic = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.015, 0.34, 8),
-        new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.7, roughness: 0.3 })
+        new THREE.CylinderGeometry(0.011, 0.014, 0.34, 8),
+        brassMat
       );
-      mic.position.set(x + 0.42, 1.88, -2.55);
+      mic.position.set(x + 0.36, 1.88, -2.55);
       mic.rotation.x = -0.35;
       scene.add(mic);
     }
 
-    // Two Potted Areca Palms Flanking the 5-Judge Bench
+    // Green-Shaded Brass Banker Lamps on Bench
+    for (const lx of [-2.4, 0.0, 2.4]) {
+      const lamp = createBankerLamp(brassMat, greenGlassMat);
+      lamp.position.set(lx, 1.745, -2.84);
+      scene.add(lamp);
+    }
+
+    // Wooden Gavel & Sounding Block in front of Chief Justice
+    const gavelBlock = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.1, 0.032, 16),
+      darkTeakMat
+    );
+    gavelBlock.position.set(0.34, 1.76, -2.42);
+    scene.add(gavelBlock);
+    const gavelHandle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.014, 0.22, 8),
+      teakMat
+    );
+    gavelHandle.rotation.z = Math.PI / 2;
+    gavelHandle.rotation.y = 0.35;
+    gavelHandle.position.set(0.34, 1.79, -2.42);
+    scene.add(gavelHandle);
+    const gavelHead = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.026, 0.095, 10),
+      darkTeakMat
+    );
+    gavelHead.rotation.x = Math.PI / 2;
+    gavelHead.rotation.z = 0.35;
+    gavelHead.position.set(0.43, 1.8, -2.38);
+    scene.add(gavelHead);
+
+    // Two Dark-Forest Potted Palms Flanking the 5-Judge Bench
     for (const side of [-1, 1]) {
-      const palm = createPottedPalm(goldMat);
+      const palm = createPottedPalm(brassMat);
       palm.position.set(side * 4.45, 1.72, -2.85);
       scene.add(palm);
     }
 
-    // 8. Foreground Balustrade & Central Advocate Podium
+    // 8. Foreground Balustrade & Central Sculpted Advocate Lectern with Lamp & Draped Gown
     for (const side of [-1, 1]) {
-      addBox(3.8, 0.16, 0.2, side * 3.1, 0.1, -1.75, darkMahoganyMat);
-      addBox(3.8, 0.1, 0.22, side * 3.1, 1.02, -1.75, darkMahoganyMat);
+      addBox(3.8, 0.16, 0.2, side * 3.1, 0.1, -1.75, darkTeakMat);
+      addBox(3.8, 0.1, 0.22, side * 3.1, 1.02, -1.75, darkTeakMat);
       for (let bx = 1.45; bx <= 4.7; bx += 0.46) {
         const baluster = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.038, 0.048, 0.85, 12),
-          mahoganyMat
+          new THREE.CylinderGeometry(0.036, 0.046, 0.85, 10),
+          teakMat
         );
         baluster.position.set(side * bx, 0.56, -1.75);
         baluster.castShadow = true;
@@ -391,56 +544,107 @@ export function Courtroom3DCanvas({
       }
     }
 
-    // Central Advocate Podium
-    addBox(1.85, 1.18, 0.88, 0, 0.59, -1.62, mahoganyMat);
-    addBox(2.0, 0.09, 1.0, 0, 1.22, -1.62, darkMahoganyMat);
+    // Central Carved Advocate Lectern
+    addBox(1.85, 1.18, 0.88, 0, 0.59, -1.62, teakMat);
+    addBox(2.02, 0.09, 1.02, 0, 1.22, -1.62, darkTeakMat);
+    addBox(1.52, 0.86, 0.05, 0, 0.62, -1.16, darkTeakMat);
+
+    const podiumLamp = createBankerLamp(brassMat, greenGlassMat);
+    podiumLamp.position.set(0.62, 1.265, -1.72);
+    podiumLamp.rotation.y = -0.35;
+    scene.add(podiumLamp);
+
     const podiumMic = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.014, 0.018, 0.36, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.75, roughness: 0.25 })
+      new THREE.CylinderGeometry(0.013, 0.017, 0.36, 8),
+      brassMat
     );
     podiumMic.position.set(0.08, 1.4, -1.55);
     podiumMic.rotation.x = -0.35;
     scene.add(podiumMic);
 
-    // 9. Foreground Counsel Tables, Black Leather Chairs, Glass Water Carafes & Constitution of India
+    // Open Red-Ribboned Legal Brief on Podium
+    addBox(0.52, 0.035, 0.36, -0.04, 1.28, -1.62, pageMat);
+    addBox(
+      0.055,
+      0.04,
+      0.36,
+      -0.04,
+      1.29,
+      -1.62,
+      new THREE.MeshStandardMaterial({ color: 0x8b231e, roughness: 0.65 })
+    );
+
+    // Draped Black Advocate Gown Fold on Left Edge of Lectern
+    const gownFold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.17, 0.58, 12),
+      blackLeatherMat
+    );
+    gownFold.position.set(-0.74, 0.98, -1.42);
+    gownFold.rotation.z = 0.08;
+    gownFold.castShadow = true;
+    scene.add(gownFold);
+
+    // 9. Foreground Counsel Tables (Emerald Leather Inlay), Tufted Chairs, Banker Lamps & Constitution
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0xdff2ff,
       roughness: 0.08,
       metalness: 0.25,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.34,
     });
-    const pageMat = new THREE.MeshStandardMaterial({ color: 0xefe5cf, roughness: 0.8 });
-    const bookCoverMat = new THREE.MeshStandardMaterial({
-      map: constitutionTex,
-      roughness: 0.45,
-    });
+    const ribbonRedMat = new THREE.MeshStandardMaterial({ color: 0x8b231e, roughness: 0.65 });
 
-    for (const side of [-1, 1]) {
+    for (const side of [-1, 1] as const) {
       for (const tz of [1.1, 3.55]) {
-        addBox(2.7, 0.78, 1.2, side * 2.55, 0.39, tz, mahoganyMat);
-        addBox(2.84, 0.06, 1.32, side * 2.55, 0.81, tz, darkMahoganyMat);
+        addBox(2.7, 0.78, 1.2, side * 2.55, 0.39, tz, teakMat);
+        addBox(2.86, 0.06, 1.34, side * 2.55, 0.81, tz, darkTeakMat);
 
-        // Black Leather Counsel Chairs
+        // Deep Emerald Leather Desk Inlay
+        const inlay = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.02), greenLeatherMat);
+        inlay.rotation.x = -Math.PI / 2;
+        inlay.position.set(side * 2.55, 0.843, tz);
+        inlay.receiveShadow = true;
+        scene.add(inlay);
+
+        // Tufted High-Backed Carved Teak & Black Leather Counsel Chairs
         for (const cx of [-0.65, 0.65]) {
-          addBox(0.68, 0.14, 0.58, side * 2.55 + cx, 0.52, tz + 0.86, blackLeather);
-          addBox(0.66, 0.78, 0.13, side * 2.55 + cx, 0.96, tz + 1.12, blackLeather);
+          const cChair = createCounselChair(blackLeatherMat, darkTeakMat, brassMat);
+          cChair.position.set(side * 2.55 + cx, 0, tz + 1.02);
+          cChair.rotation.y = Math.PI;
+          scene.add(cChair);
         }
 
-        // Glass Water Bottle (clear of the Constitution stand and book stacks)
-        const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.28, 16), glassMat);
-        bottle.position.set(side * 2.55 - side * 1.0, 0.98, tz - 0.28);
+        // Glass Water Carafe
+        const bottle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.048, 0.058, 0.26, 14),
+          glassMat
+        );
+        bottle.position.set(side * 2.55 - side * 1.0, 0.97, tz - 0.28);
         scene.add(bottle);
+
+        // Banker Lamp on Outer Counsel Table Corners
+        const tableLamp = createBankerLamp(brassMat, greenGlassMat);
+        tableLamp.position.set(side * 2.55 + side * 0.96, 0.845, tz - 0.32);
+        scene.add(tableLamp);
       }
 
-      // Stack of Law Books placed cleanly on the outer corners of front tables
-      addBox(0.46, 0.09, 0.34, side * 3.35, 0.885, 0.92, burgundyLeather);
-      addBox(0.43, 0.08, 0.32, side * 3.35, 0.97, 0.92, pageMat);
+      // Stack of Law Reports & Red-Ribboned Case Files
+      addBox(0.46, 0.09, 0.34, side * 3.35, 0.888, 0.92, burgundyMat);
+      addBox(0.43, 0.075, 0.32, side * 3.35, 0.97, 0.92, pageMat);
+      addBox(0.05, 0.08, 0.32, side * 3.35, 0.972, 0.92, ribbonRedMat);
     }
 
-    // Featured "CONSTITUTION OF INDIA" Volume on Dedicated Angled Mahogany Stand (unobstructed)
+    // Brass State Emblem Plaque on Front Apron of Union of India (Stage Right) Table
+    const statePlaque = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.04), brassMat);
+    statePlaque.position.set(2.55, 0.48, 0.48);
+    scene.add(statePlaque);
+
+    // Ornate Gold-Embossed Constitution of India on Carved Dark Teak Stand
     const constStand = new THREE.Group();
-    const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.04, 0.52), darkMahoganyMat);
+    const standBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.04, 0.52),
+      darkTeakMat
+    );
     standBase.position.y = 0.02;
     standBase.castShadow = true;
     standBase.receiveShadow = true;
@@ -449,25 +653,27 @@ export function Courtroom3DCanvas({
     const constBookGroup = new THREE.Group();
     const pages = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.11, 0.44), pageMat);
     pages.castShadow = true;
-    const coverTop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.02, 0.46), bookCoverMat);
+    const coverTop = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.02, 0.46),
+      bookCoverMat
+    );
     coverTop.position.y = 0.065;
     coverTop.castShadow = true;
-    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.13, 0.03), bookCoverMat);
+    const spine = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.13, 0.03),
+      bookCoverMat
+    );
     spine.position.z = 0.22;
     constBookGroup.add(pages, coverTop, spine);
     constBookGroup.position.set(0, 0.165, 0);
-    constBookGroup.rotation.x = 0.22; // Tilted slightly forward so title is clearly legible
+    constBookGroup.rotation.x = 0.22;
     constStand.add(constBookGroup);
 
-    constStand.position.set(2.25, 0.84, 1.25);
+    constStand.position.set(2.25, 0.845, 1.25);
     constStand.rotation.y = -0.24;
     scene.add(constStand);
 
-    // Open Red-Ribboned Legal Brief on the Central Advocate Podium
-    addBox(0.52, 0.035, 0.36, -0.04, 1.28, -1.62, pageMat);
-    addBox(0.06, 0.04, 0.36, -0.04, 1.29, -1.62, new THREE.MeshStandardMaterial({ color: 0xa32822, roughness: 0.6 }));
-
-    // 10. Load Real Rigged MakeHuman CC0 Judges, Counsel & Petitioner Characters
+    // 10. Load Rigged MakeHuman CC0 Characters
     let cancelled = false;
     const characters: AnimatedCharacter[] = [];
     loadAndPopulateCourtroomCharacters(scene, () => cancelled, (ch) => {
@@ -485,47 +691,94 @@ export function Courtroom3DCanvas({
         if (!cancelled) setCastLoaded(true);
       });
 
-    // 10. Warm Architectural Lighting
-    scene.add(new THREE.HemisphereLight(0xfff0d4, 0x2c160b, 0.72));
+    // 11. Chiaroscuro Lighting Rig: Low Ambient (0.18), Single 3000K Key Light, Soft Spotlights
+    scene.add(new THREE.HemisphereLight(0xffdcb0, 0x0e0a08, 0.18));
 
-    const mainSpot = new THREE.SpotLight(0xffe1b0, 46, 26, 0.74, 0.55, 1.3);
-    mainSpot.position.set(0, 6.4, 2.5);
-    mainSpot.target.position.set(0, 2.4, -4.5);
-    mainSpot.castShadow = true;
-    mainSpot.shadow.mapSize.set(1024, 1024);
-    mainSpot.shadow.bias = -0.0004;
-    scene.add(mainSpot, mainSpot.target);
+    // Dramatic Warm ~3000K Clerestory Key Light
+    const keySpot = new THREE.SpotLight(0xffcf88, 92, 30, 0.7, 0.72, 1.22);
+    keySpot.position.set(6.4, 7.6, 3.0);
+    keySpot.target.position.set(-0.4, 1.6, -3.0);
+    keySpot.castShadow = true;
+    keySpot.shadow.mapSize.set(1024, 1024);
+    keySpot.shadow.bias = -0.0004;
+    keySpot.shadow.radius = 3.2;
+    scene.add(keySpot, keySpot.target);
 
-    const emblemSpot = new THREE.SpotLight(0xffcf7d, 22, 14, 0.48, 0.6, 1.2);
-    emblemSpot.position.set(0, 5.9, -2.5);
-    emblemSpot.target.position.set(0, 4.2, -6.2);
+    // Subtle Cool-Teal Shadow Edge Rim Light from Opposite Side
+    const coolEdge = new THREE.DirectionalLight(0x526b73, 0.18);
+    coolEdge.position.set(-8.0, 5.5, 4.5);
+    scene.add(coolEdge);
+
+    // Dedicated Gold-Leaf Ashoka Emblem Spotlight
+    const emblemSpot = new THREE.SpotLight(0xffd28c, 22, 14, 0.42, 0.65, 1.25);
+    emblemSpot.position.set(0, 6.0, -2.4);
+    emblemSpot.target.position.set(0, 4.25, -6.24);
     scene.add(emblemSpot, emblemSpot.target);
 
-    // Subtle Warm Sunbeam Fill from Upper Sides
-    const leftFill = new THREE.DirectionalLight(0xffdca8, 0.85);
-    leftFill.position.set(-7, 6.5, 4);
-    scene.add(leftFill);
+    // Soft Museum Picture Spotlights Above Portraits
+    for (const px of [-6.35, 6.35]) {
+      const pSpot = new THREE.SpotLight(0xffd494, 9.5, 7, 0.45, 0.75, 1.4);
+      pSpot.position.set(px * 0.94, 5.4, -4.4);
+      pSpot.target.position.set(px, 4.2, -5.8);
+      scene.add(pSpot, pSpot.target);
+    }
 
-    // 11. Floating Sunlit Dust Motes
-    const dustCount = 110;
+    // Reverent Overhead Spotlight on Constitution of India Volume
+    const constSpot = new THREE.SpotLight(0xffcf88, 13, 6.5, 0.36, 0.7, 1.35);
+    constSpot.position.set(2.35, 3.45, 1.55);
+    constSpot.target.position.set(2.25, 0.96, 1.25);
+    scene.add(constSpot, constSpot.target);
+
+    // 12. Subtle Volumetric Clerestory Light Shafts + Drifting Dust Motes
+    const shaftMat = new THREE.MeshBasicMaterial({
+      map: shaftTex,
+      color: 0xffd28e,
+      transparent: true,
+      opacity: 0.055,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    for (const [sx, sz, sWidth, rotY] of [
+      [3.4, 1.4, 3.4, -0.32],
+      [2.1, -1.8, 3.8, -0.2],
+      [4.2, -3.8, 2.8, -0.4],
+    ] as const) {
+      const shaft = new THREE.Mesh(new THREE.PlaneGeometry(sWidth, 8.8), shaftMat);
+      shaft.position.set(sx, 4.0, sz);
+      shaft.rotation.z = 0.56;
+      shaft.rotation.y = rotY;
+      scene.add(shaft);
+    }
+
+    const dustCount = 95;
     const dustPos = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
-      dustPos[i * 3] = (Math.random() - 0.5) * 14;
-      dustPos[i * 3 + 1] = 1.0 + Math.random() * 4.8;
-      dustPos[i * 3 + 2] = -5.0 + Math.random() * 10.0;
+      dustPos[i * 3] = (Math.random() - 0.5) * 12;
+      dustPos[i * 3 + 1] = 1.0 + Math.random() * 4.5;
+      dustPos[i * 3 + 2] = -4.5 + Math.random() * 8.5;
     }
     const dustGeom = new THREE.BufferGeometry();
     dustGeom.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
     const dustMat = new THREE.PointsMaterial({
-      size: 0.085,
-      map: createDustSpriteTexture(),
+      size: 0.08,
+      map: sconceHaloTex,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.42,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const dustPoints = new THREE.Points(dustGeom, dustMat);
     scene.add(dustPoints);
+
+    // 13. Lightweight Filmic Post-Processing (Low Bloom + Teal/Amber Grade + Vignette + Film Grain + ACES)
+    let composerHandle: CourtroomComposerHandle | null = null;
+    try {
+      const enableBloom = w >= 640;
+      composerHandle = createCourtroomComposer(renderer, scene, camera, w, h, enableBloom);
+    } catch {
+      composerHandle = null;
+    }
 
     // Resize Handler
     const onResize = () => {
@@ -533,20 +786,19 @@ export function Courtroom3DCanvas({
       const cw = Math.max(container.clientWidth, 1);
       const ch = Math.max(container.clientHeight, 1);
       if (cw === 0 || ch === 0) return;
-      camera.fov = cw < 640 ? 60 : heroMode ? 48 : 50;
+      isPortraitMobileRef.current = cw < 640;
       camera.aspect = cw / ch;
       camera.updateProjectionMatrix();
       renderer.setSize(cw, ch);
+      composerHandle?.setSize(cw, ch);
     };
     onResizeRef.current = onResize;
     window.addEventListener("resize", onResize);
 
-    // Animation Loop (delta-time normalized for silky-smooth 60fps transitions)
+    // Animation Loop (directed shot orchestration + organic character breathing)
     const clock = new THREE.Clock();
     let elapsedSec = 0;
     let rafId = 0;
-    const heroGoalPos = new THREE.Vector3();
-    const heroGoalLook = new THREE.Vector3();
 
     const animate = () => {
       rafId = window.requestAnimationFrame(animate);
@@ -554,52 +806,39 @@ export function Courtroom3DCanvas({
       if (pausedRef.current) return;
       elapsedSec += dt;
 
-      const camSmooth = 1 - Math.exp(-4.2 * dt);
+      director.update(dt, elapsedSec, {
+        freeLook: freeLookRef.current,
+        reducedMotion: reducedMotionRef.current,
+        longSpeechActive: longSpeechActiveRef.current,
+        isPortraitMobile: isPortraitMobileRef.current,
+      });
 
-      if (transitioningRef.current) {
-        camera.position.lerp(cameraGoalRef.current, camSmooth);
-        controls.target.lerp(targetGoalRef.current, camSmooth);
-        if (
-          camera.position.distanceTo(cameraGoalRef.current) < 0.03 &&
-          controls.target.distanceTo(targetGoalRef.current) < 0.03
-        ) {
-          transitioningRef.current = false;
-        }
-      } else if (heroMode && !userInteractedRef.current) {
-        // Gentle damped camera drift in Hero view before user grabs orbit
-        const base = PRESET_VECTORS.hall;
-        heroGoalPos.set(
-          base.pos[0] + Math.sin(elapsedSec * 0.24) * 0.55,
-          base.pos[1] + Math.sin(elapsedSec * 0.36) * 0.1,
-          base.pos[2]
-        );
-        heroGoalLook.set(
-          base.look[0] + Math.sin(elapsedSec * 0.2) * 0.18,
-          base.look[1],
-          base.look[2]
-        );
-        camera.position.lerp(heroGoalPos, camSmooth * 0.6);
-        controls.target.lerp(heroGoalLook, camSmooth * 0.6);
-      }
-
-      // GPU-friendly O(1) dust drift
-      dustPoints.rotation.y = elapsedSec * 0.015;
-      dustPoints.position.y = Math.sin(elapsedSec * 0.32) * 0.12;
+      dustPoints.rotation.y = elapsedSec * 0.012;
+      dustPoints.position.y = Math.sin(elapsedSec * 0.28) * 0.1;
 
       animateCourtroomCharacters(characters, elapsedSec);
+      flag.userData.updateFlag?.(elapsedSec, reducedMotionRef.current);
 
-      controls.update();
-      renderer.render(scene, camera);
+      if (composerHandle) {
+        composerHandle.updateTime(elapsedSec);
+        composerHandle.composer.render(dt);
+      } else {
+        renderer.render(scene, camera);
+      }
     };
     rafId = window.requestAnimationFrame(animate);
 
     return () => {
       cancelled = true;
+      directorRef.current = null;
       onResizeRef.current = null;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
-      controls.removeEventListener("start", onControlStart);
       controls.dispose();
+      composerHandle?.dispose();
+      derivedTextures.forEach((t) => t.dispose());
+      flag.userData.disposeFlag?.();
+      sideWallTex.dispose();
       envTex.dispose();
       pmrem.dispose();
       renderer.dispose();
@@ -608,13 +847,13 @@ export function Courtroom3DCanvas({
 
   if (webglError) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#120b07] p-6 text-center text-amber-100">
+      <div className="flex h-full w-full items-center justify-center bg-[#12100E] p-6 text-center text-[#EFEAE0]">
         <div>
-          <p className="font-serif-display text-lg font-semibold">
+          <p className="font-serif-display text-lg font-medium">
             3D WebGL unavailable on this browser
           </p>
-          <p className="mt-1 text-xs text-amber-200/75">
-            Switch to Realistic Photo Chamber above for interactive exploration.
+          <p className="mt-1 text-xs text-[#9A9286]">
+            Switch to Photo View above for interactive courtroom exploration.
           </p>
         </div>
       </div>
@@ -625,7 +864,9 @@ export function Courtroom3DCanvas({
     <div className="relative h-full w-full">
       <div
         ref={mountRef}
-        className="h-full w-full touch-none cursor-grab active:cursor-grabbing"
+        className={`h-full w-full ${
+          freeLook ? "touch-none cursor-grab active:cursor-grabbing" : "cursor-default"
+        }`}
       />
       {!castLoaded && (
         <div className="pointer-events-none absolute right-4 top-4 z-30 rounded-[3px] border border-[#efeae0]/15 bg-[#12100e]/85 px-3 py-1 font-mono-citation text-[#9a9286] backdrop-blur-md">

@@ -1,0 +1,154 @@
+{
+  "slug": "maneka",
+  "title": "Maneka Gandhi v. Union of India",
+  "shortTitle": "Maneka Gandhi (1978)",
+  "year": 1978,
+  "citation": "AIR 1978 SC 597 • (1978) 1 SCC 248",
+  "benchLabel": "7-Judge Constitution Bench",
+  "articles": [
+    {
+      "article": "Article 14",
+      "title": "Equality Before Law",
+      "summary": "Summary: Strikes down arbitrary executive or legislative state action lacking rational nexus or fairness.",
+      "sourceUrl": "https://legislative.gov.in/constitution-of-india/"
+    },
+    {
+      "article": "Article 19(1)(a)",
+      "title": "Freedom of Speech & Expression",
+      "summary": "Summary: Protects speech and expressive association, linked to the freedom to travel abroad to speak and publish.",
+      "sourceUrl": "https://legislative.gov.in/constitution-of-india/"
+    },
+    {
+      "article": "Article 21",
+      "title": "Protection of Life & Personal Liberty",
+      "summary": "Summary: Interpreted as requiring 'procedure established by law' to be fair, just, and reasonable—not fanciful, oppressive, or arbitrary.",
+      "sourceUrl": "https://legislative.gov.in/constitution-of-india/"
+    }
+  ],
+  "coreDoctrine": {
+    "term": "procedure established by law",
+    "summary": "Summary: Before 1978, A.K. Gopalan treated 'procedure established by law' purely formally; Maneka Gandhi transformed it into substantive fairness intertwined with Articles 14 and 19 (the Golden Triangle)."
+  },
+  "facts": [
+    "In July 1977, the Government of India impounded journalist Maneka Gandhi’s passport 'in the interests of the general public' under Section 10(3)(c) of the Passports Act, 1967.",
+    "No prior notice was served and her request for a statement of reasons was initially refused in the interest of the general public.",
+    "She petitioned the Supreme Court directly under Article 32 alleging violations of Articles 14, 19(1)(a), and 21.",
+    "A 7-Judge Constitution Bench examined whether statutory 'procedure established by law' under Article 21 must satisfy fairness, non-arbitrariness, and natural justice."
+  ],
+  "issues": [
+    "Does 'personal liberty' under Article 21 encompass the right to travel abroad?",
+    "Must a law depriving personal liberty under Article 21 also meet the tests of Article 14 (non-arbitrariness) and Article 19 (reasonableness)?",
+    "Does audi alteram partem (right to be heard) require a pre- or post-decisional hearing when impounding a passport under Section 10(3)(c)?"
+  ],
+  "precedents": [
+    {
+      "slug": "gopalan",
+      "name": "A.K. Gopalan v. State of Madras",
+      "year": 1950,
+      "citation": "AIR 1950 SC 27",
+      "relevance": "Summary: Narrowly compartmentalized Fundamental Rights; argued by the Union to shield statutory procedures from Articles 14 and 19 review."
+    },
+    {
+      "slug": "kesavananda",
+      "name": "Kesavananda Bharati v. State of Kerala",
+      "year": 1973,
+      "citation": "AIR 1973 SC 1461",
+      "relevance": "Summary: Anchored constitutional supremacy and Fundamental Rights protection within the inviolable Basic Structure of the Constitution."
+    },
+    {
+      "slug": "ratlam",
+      "name": "Municipal Council, Ratlam v. Vardhichand",
+      "year": 1980,
+      "citation": "(1980) 4 SCC 162",
+      "relevance": "Summary: Post-Maneka jurisprudence expanding Article 21 and statutory remedies to compel public authorities toward civic dignity."
+    },
+    {
+      "slug": "vishaka",
+      "name": "Vishaka v. State of Rajasthan",
+      "year": 1997,
+      "citation": "(1997) 6 SCC 241",
+      "relevance": "Summary: Built directly upon expanded Articles 14, 19, and 21 dignity guarantees to enforce binding workplace safeguards under Article 32."
+    }
+  ],
+  "questionBank": [
+    {
+      "id": "mg-q1",
+      "topic": "Procedure Established by Law",
+      "difficulty": "core",
+      "judgeRole": "Chief Justice (Bench 4)",
+      "questionSummary": "Summary: Counsel, if Parliament validly enacted Section 10(3)(c) of the Passports Act, why does A.K. Gopalan not conclude this Article 21 inquiry against your client?",
+      "strongKeywords": ["fair", "just", "reasonable", "arbitrary", "golden triangle", "gopalan", "article 14"]
+    },
+    {
+      "id": "mg-q2",
+      "topic": "Article 19 Nexus",
+      "difficulty": "core",
+      "judgeRole": "Bench 2 (Liberties)",
+      "questionSummary": "Summary: Does Article 19(1)(a) textually list a separate right to travel outside India, or is your claim merely incidental to freedom of expression?",
+      "strongKeywords": ["travel", "expression", "satwant singh", "19(1)(a)", "direct effect", "journalist", "incidental"]
+    },
+    {
+      "id": "mg-q3",
+      "topic": "Audi Alteram Partem",
+      "difficulty": "advanced",
+      "judgeRole": "Bench 3 (Procedural)",
+      "questionSummary": "Summary: Wouldn't mandatory prior notice allow a holder to leave the country before an urgent public-interest impounding takes effect?",
+      "strongKeywords": ["post-decisional", "hearing", "reasons", "natural justice", "audi alteram partem", "balance", "urgency"]
+    },
+    {
+      "id": "mg-q4",
+      "topic": "Section 10(5) Discretion",
+      "difficulty": "advanced",
+      "judgeRole": "Bench 5 (Sceptical)",
+      "questionSummary": "Summary: Section 10(5) expressly allows withholding reasons in the public interest. How can executive silence become unguided arbitrariness under Article 14?",
+      "strongKeywords": ["section 10(5)", "arbitrary", "unguided", "reasons", "record", "review", "article 14"]
+    },
+    {
+      "id": "mg-q5",
+      "topic": "Golden Triangle Integration",
+      "difficulty": "core",
+      "judgeRole": "Bench 1 (Constitutional)",
+      "questionSummary": "Summary: Explain how Articles 14, 19, and 21 operate together rather than as mutually exclusive silos.",
+      "strongKeywords": ["interlocking", "golden triangle", "mutually exclusive", "14", "19", "21", "reasonableness"]
+    },
+    {
+      "id": "mg-q6",
+      "topic": "Basic Structure & Liberty",
+      "difficulty": "challenge",
+      "judgeRole": "Bench 6 (Doctrinal)",
+      "questionSummary": "Summary: Following Kesavananda Bharati (1973), what constitutional standard governs judicial review of executive limits on personal liberty?",
+      "strongKeywords": ["kesavananda", "constitutionalism", "fundamental rights", "proportionate", "non-arbitrary"]
+    }
+  ],
+  "opposingCounsel": {
+    "roleTitle": "Attorney General / Union of India",
+    "summaryPoints": [
+      "Summary: Relying on A.K. Gopalan (1950), once a valid statutory procedure exists under the Passports Act, 1967, Article 21 is satisfied.",
+      "Summary: Section 10(3)(c) empowers impounding 'in the interests of the general public', while Section 10(5) permits withholding reasons when disclosure itself may harm public interest.",
+      "Summary: Immediate impounding without advance notice is an urgent preventive power; pre-decisional notice could frustrate the very purpose of the order."
+    ],
+    "rebuttalTriggers": [
+      {
+        "id": "reb-gopalan",
+        "claimSummary": "Summary: Union Counsel submits that A.K. Gopalan confines Article 21 strictly to enacted statutory formality.",
+        "expectedUserResponseSummary": "Summary: Cite R.C. Cooper and Articles 14/19 to show Articles 14, 19, and 21 form a connected constitutional code.",
+        "keywords": ["cooper", "14", "19", "21", "fair", "arbitrary"]
+      },
+      {
+        "id": "reb-hearing",
+        "claimSummary": "Summary: Union Counsel argues that natural justice cannot operate before passport impounding.",
+        "expectedUserResponseSummary": "Summary: Accept emergency impoundment while demanding a prompt post-decisional hearing and recorded reasons.",
+        "keywords": ["post-decisional", "hearing", "natural justice", "reasons", "opportunity"]
+      }
+    ]
+  },
+  "judgment": {
+    "headlineSummary": "Summary: Articles 14, 19, and 21 form a unified Golden Triangle; 'procedure established by law' must be fair, just, and reasonable.",
+    "holdingSummaries": [
+      "Summary: Personal liberty under Article 21 covers the broadest amplitude including the right to go abroad (affirming Satwant Singh).",
+      "Summary: A law depriving liberty must satisfy Articles 14 and 19 as well; the procedure cannot be arbitrary, fanciful, or oppressive.",
+      "Summary: Natural justice applies unless validly excluded—an urgent order requires a fair post-decisional hearing."
+    ]
+  }
+}
+

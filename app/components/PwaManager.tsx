@@ -18,11 +18,31 @@ export function PwaManager() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js", { scope: "/", updateViaCache: "none" })
-        .catch(() => {
-          // Ignore registration error in unsupported contexts
-        });
+      if (process.env.NODE_ENV !== "production") {
+        // Prevent stale dev chunk caching that causes SSR/client hydration mismatches
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => undefined);
+        if ("caches" in window) {
+          window.caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((k) => k.startsWith("jurisverse-pwa-"))
+                  .map((k) => window.caches.delete(k))
+              )
+            )
+            .catch(() => undefined);
+        }
+      } else {
+        navigator.serviceWorker
+          .register("/sw.js", { scope: "/", updateViaCache: "none" })
+          .catch(() => {
+            // Ignore registration error in unsupported contexts
+          });
+      }
     }
 
     const wasDismissed = window.localStorage.getItem(DISMISS_KEY) === "1";
@@ -30,7 +50,7 @@ export function PwaManager() {
       window.matchMedia("(display-mode: standalone)").matches ||
       ("standalone" in window.navigator &&
         (window.navigator as Navigator & { standalone?: boolean }).standalone ===
-          true);
+        true);
 
     if (isStandalone || wasDismissed) return;
 

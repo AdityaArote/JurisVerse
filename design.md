@@ -1,0 +1,99 @@
+# JurisVerse — Living Design & Architecture Document
+
+> **Maintenance Rule:** Keep this file synchronized with the codebase. **Every time any UI component, visual token, animation, learning mechanic, route, or data schema is added or modified**, update the relevant section below and append an entry to the [Changelog](#changelog).
+
+---
+
+## 1. Visual Identity — *Museum Nocturne*
+
+JurisVerse pairs a dark archival museum palette with warm brass accents, editorial serif typography, and restrained 3D courtroom staging.
+
+### Color Tokens (`app/globals.css`)
+| Role | Token / Hex | Usage |
+| --- | --- | --- |
+| Primary Background (Obsidian) | `--bg-obsidian` / `#12100E` | Page canvas, modal inner panels, card bases |
+| Elevated Surface | `--surface-elevated` / `#1B1815` | Stage sheets, modal containers, active pills |
+| Primary Ink (Parchment) | `--parchment-ink` / `#EFEAE0`, `#F3ECDD` | Headlines, primary buttons, body copy |
+| Muted Stone | `--stone-muted` / `#9A9286`, `#B5AE9F` | Secondary metadata, descriptions, inactive tabs |
+| Burnished Brass / Gold | `--brass` / `#C8A96A`, `--gold` / `#C2A26D`, `#D9BE8D` | Citations, section eyebrows, seals, spotlight & borders |
+| Hairline Borders | `rgba(239, 234, 224, 0.14)` / `0.24` | Card frames, dividers, stage tabs |
+| Judicial Success | `#5f8d6b` border · `#152019` fill · `#cfe3d3` text | Correct rulings, persuasion, rubric hits |
+| Judicial Rebuke / Alert | `#b55a4a` border · `#221513` fill · `#e6b8af` text | Misconceptions, wrong picks, unpersuaded bench |
+
+### Typography (`app/layout.tsx`, `app/globals.css`)
+- **Hero Display Slab:** `Besley` (`--font-slab-hero`, `.font-hero-slab`, weights 800/900) — landing hero case titles.
+- **Editorial Serif:** `Cormorant Garamond` (`--font-serif`, `.font-serif-display`, `-0.02em` tracking) — headings, judicial quotes, storyboard panels.
+- **UI Sans:** `Plus Jakarta Sans` (`--font-sans`) — controls, paragraphs, form inputs.
+- **Citation Mono:** `JetBrains Mono` (`--font-mono`, `.font-mono-citation`, `11px`, `0.14em` tracking, uppercase) — citations, stage tags, timers, badges.
+
+---
+
+## 2. Motion, WebGL & UI Primitives (`app/components/ui/`)
+
+All animated components respect `prefers-reduced-motion: reduce` (via `useReducedMotion` or `matchMedia`).
+
+| Component | File | Behavior & Styling |
+| --- | --- | --- |
+| **LayoutTextFlip** | `app/components/ui/layout-text-flip.tsx` | Landing header `"Welcome to [JurisVerse]"` word cycler (`JurisVerse`, `Supreme Court`, `Case Archive`). Header uses `md:grid md:grid-cols-[1fr_auto_1fr]` and `min-w-[156px]` on the pill so center nav stays stationary. |
+| **PillNav** | `app/components/ui/PillNav.tsx` | Top-level section navigation (`Courtroom`, `Cases`, `Doctrine Map`, `Archive`). |
+| **LuminousType** | `app/components/ui/LuminousType.tsx` | 60fps radial spotlight sweep across hero case titles, tracking pointer hover. |
+| **KineticText** | `app/components/ui/kinetic-text.tsx` | Spring-driven per-character 3D kinetic reveal (`useInView`) + interactive hover spring for `"Cases That Shaped the Republic"` while preserving `font-serif-display` (`Cormorant Garamond`, `font-normal`, `#F3ECDD`). |
+| **CometCard + CardSpotlight + CanvasRevealEffect** | `app/components/ui/comet-card.tsx`, `app/components/ui/card-spotlight.tsx`, `app/components/ui/canvas-reveal-effect.tsx` | Combined on the 4 case archive cards in `#cases`. `CometCard` provides spring-based 3D perspective tilt (`rotateDepth={8}`, `translateDepth={12}` on wide cards), hover scale (`1.05`, `z: 50`), and radial glare overlay; `CardSpotlight` renders the golden brass WebGL dot-matrix spotlight (`radius={340}`, `color="#221910"`, `opacity-80`) inside. |
+| **GradientButton** | `app/components/ui/gradient-button.tsx` | CSS `@property`-animated mahogany-to-brass radial & border gradient used on all **Chambers Review** buttons (`app/page.tsx`, `TopHud.tsx`, `QuizResultsStage.tsx`, `DossierModal.tsx`). |
+| **ShinyButton** | `app/components/ui/shiny-button.tsx` | Motion-driven `--x` sheen button with Museum Nocturne brass border highlight (`--primary: #C8A96A`) used for the landing page header **Sign In / Profile Switch** button (`app/page.tsx`). |
+| **3D Courtroom & CameraDirector** | `app/components/courtroom/` | Three.js courtroom with `CameraDirector` (500ms speaker hold, 8s manual override auto-resume, clamped Free Look ±35°/±15°). |
+
+---
+
+## 3. Learning Loop & Pedagogy
+
+JurisVerse implements **Predict → Argue → Reveal → Reflect → Transfer → Review**, connecting the **5 Case Workspace Stages** with the **11-Phase Directed Hearing** (`useHearingStore`):
+
+1. **Stage 01 — Facts & Exhibits (`FactsExhibitsStage.tsx`):**
+   - ≥ 5 primary exhibits per case with `plainEnglish` toggles (in Learn mode), searchable [GlossaryModal](file:///Users/adityaarote/Codes/mocoProj/app/components/modals/GlossaryModal.tsx), **Common Misconceptions** cards, optional **Baseline Pre-Test**, and Ratlam's **Updated Law Note** (**Section 133 CrPC → Section 152 BNSS, 2023**, effective 1 July 2024).
+   - Passive clicks award `0 XP`.
+2. **Stage 02 — Storyboard (`StoryboardStage.tsx`):**
+   - Visual plates + Web Speech narration. **Scene 3 (*Judgment & Principle*) remains sealed** until Stage 4 reveals the ruling.
+3. **Stage 03 — Predict & Counsel Brief (`ArgumentsStage.tsx`):**
+   - Petitioner vs. State submissions, legal theory builder, and **Pre-Ruling Prediction + Confidence (`Sure` / `Unsure`)** locked prior to hearing.
+4. **Stage 04 — Argue, Reveal & Reflect (`RolePlayStage.tsx` + `HearingSessionBar.tsx`):**
+   - Role selection (`Petitioner`, `State`, `Presiding Judge`) synced with the 11-phase hearing FSM (`data/courtroom/hearingStates.ts`).
+   - **Authority Cards:** During `BENCH_QUESTIONS`, players choose from 4 case-driven Authority Cards; picks alter `persuasionScore` and `judgeMood`.
+   - **Written IRAC Submission & `/api/grade`:** Evaluated on **Issue Spotted**, **Rule Stated**, **Applied to Facts**, and **Counter Anticipated** (`0–4` score) via LLM (when `GEMINI_API_KEY` or `OPENAI_API_KEY` is configured) or deterministic keyword fallback (`app/lib/rubricGrader.ts`).
+   - **Stakes:** Resting the case checks `persuasionScore` against mode threshold (`48` Learn / `60` Moot). Below threshold triggers an adverse preliminary view requiring **Revise & Re-Argue**. Persuading the Bench unlocks **Reveal & Reflect** (comparing prediction + confidence + rubric score against the Supreme Court holding).
+5. **Stage 05 — Transfer & Mastery (`QuizResultsStage.tsx`):**
+   - Randomized 10-question assessment drawn from each case's **12-question bank** across 5 types: `mcq`, `authority`, `transfer` (written scenario graded via rubric), `flaw`, and `crosscase`, each with `Sure`/`Unsure` confidence and response-time tracking.
+   - **Mastery Seal** requires **≥ 80%** accuracy, unlocking `ConceptTag`s on the Doctrine Map.
+6. **Chambers Review & Doctrine Map:**
+   - **Leitner Queue (`ChambersReviewModal.tsx`):** Missed questions enter Box 1 (`1 / 3 / 7 / 21` days); confident-wrong answers flag `misconceptionFlagged: true`. Daily 5-card review awards streak XP.
+   - **Doctrine Map (`DoctrineMap.tsx`, `app/data/doctrine.ts`):** Interactive SVG lineage for **All Cases Overview** (`Gopalan → Maneka → Ratlam → Vishaka` + `Golaknath → Kesavananda`) plus per-case **Antecedents → Turning Point → Downstream Progeny** diagrams on `/` and inside every case (`Case Doctrine Map` modal).
+7. **Modes, XP, Analytics & Profiles:**
+   - **Modes:** `Learn` (hints, glossary, plain-English) vs. `Moot` (shorter timers, no hints, stricter threshold, bonus XP).
+   - **Profiles (`ProfileAuthModal.tsx`, `useStudentStore.ts`):** Password-free local nickname profiles stored in `localStorage` (`jurisverse_users_v4`), with one-click switching between custom nicknames, **Arjun Sharma** (demo), and **Guest Scholar** from the header and `DossierModal`.
+   - **Analytics (`DossierModal.tsx`, `DiagnosticTestModal.tsx`):** Local accuracy, avg response time, confidence calibration, stage visits, and Pre → Post diagnostic learning gain.
+
+---
+
+## 4. Key Routes & Directories
+
+- `app/page.tsx` — Landing hero (3D chamber + `LayoutTextFlip` header + `GradientButton` Chambers Review + `ShinyButton` Sign In + `KineticText` heading + 4 `CometCard` + `CardSpotlight` case cards + `DoctrineMap`).
+- `app/cases/[slug]/page.tsx` → `app/components/CaseExperienceClient.tsx` — 5-stage workspace + 11-phase `HearingSessionBar`.
+- `app/api/grade/route.ts` — `POST` rubric grading endpoint.
+- `app/privacy/page.tsx` — Local storage & educational notice.
+- `app/data/cases/` — 4 landmark cases (`maneka-gandhi.ts`, `kesavananda-bharati.ts`, `ratlam-municipality.ts`, `vishaka-guidelines.ts`).
+
+---
+
+## Changelog
+
+- **2026-12-06 — Learning Loop Overhaul (Steps 1–11):** Upgraded pedagogy to *Predict → Argue → Reveal → Reflect → Transfer → Review*; added Authority Cards + Judge Mood, `/api/grade` IRAC rubric grading, 5 question types with 12-question banks and ≥80% mastery seals, Leitner Chambers Review, Learn/Moot modes + Glossary, rebalanced XP, Pre/Post analytics, Ratlam **Section 133 CrPC → Section 152 BNSS** update note, and password-free local nickname profiles.
+- **2026-12-06 — Per-Case Doctrine Map:** Expanded `DoctrineMap` and `doctrine.ts` from a single overview into full **Antecedents → Turning Point → Progeny** graphs and 3-column analyses for all 4 cases (`/` tabs + `Case Doctrine Map` modal in case workspaces).
+- **2026-12-06 — Chambers Review GradientButton:** Added `lib/utils.ts` and `app/components/ui/gradient-button.tsx` with Museum Nocturne mahogany/brass `@property` gradients in `app/globals.css`; applied to all Chambers Review triggers.
+- **2026-12-06 — SmokeType Section Title:** Created `app/components/ui/SmokeType.tsx` for `"Cases That Shaped the Republic"` in `#cases`.
+- **2026-12-06 — Golden CardSpotlight Case Cards:** Added `app/components/ui/canvas-reveal-effect.tsx` and `app/components/ui/card-spotlight.tsx` (golden brass dot-matrix, `opacity-80`, `radius={340}`, `color="#221910"`, `prefers-reduced-motion` aware) on the 4 case cards in `app/page.tsx`.
+- **2026-12-06 — Profile Switcher Fix & Header LayoutTextFlip Stabilization:** Added `Switch Scholar` inside `DossierModal.tsx`, wired the header profile button to always open `ProfileAuthModal`, added `app/components/ui/layout-text-flip.tsx` for `"Welcome to [JurisVerse]"`, and locked navbar alignment with `md:grid md:grid-cols-[1fr_auto_1fr]` and `min-w-[156px]`.
+- **2026-12-06 — CometCard 3D Tilt on Case Archive Cards:** Added `app/components/ui/comet-card.tsx` (with `useReducedMotion` guard) wrapping the 4 `CardSpotlight` archive cards in `app/page.tsx` (`rotateDepth={8}`, `translateDepth={12}`) while keeping the golden spotlight active.
+- **2026-12-06 — ShinyButton on Page 1 Sign In:** Added `app/components/ui/shiny-button.tsx` (brass-themed `--x` sheen with `useReducedMotion` support) and replaced the landing header profile/sign-in button in `app/page.tsx`.
+- **2026-12-06 — KineticText on Page 2 Heading:** Added `app/components/ui/kinetic-text.tsx` and replaced `SmokeType` on `"Cases That Shaped the Republic"` in `app/page.tsx` while keeping the exact `font-serif-display` (`Cormorant Garamond`, `font-normal`, `#F3ECDD`) font style.
+- **2026-12-06 — Ceremonial Indian National Flag & Hydration Fix:** Upgraded `createIndianFlagTexture` (`2048×1368`, 24-spoke Chakra, muted palette) and `createDrapedFlag` (`3:2` `48×32` plane, hoist sleeve + brass rings, vertex-shader folds/sag/ambient sway, `MeshPhysicalMaterial` + cloth-weave normal map, shadow depth shader) in `threeHelpers.ts` + `Courtroom3DCanvas.tsx`; made `KineticText` mount-guarded for SSR hydration parity and disabled `PwaManager` Service Worker chunk caching in non-production (`sw.js` bumped to `jurisverse-pwa-v3`).
+
