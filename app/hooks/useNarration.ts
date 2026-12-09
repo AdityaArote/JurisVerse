@@ -1,6 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { SupportedLanguage } from "@/app/types/case";
+
+const VOICE_LANG_MAP: Record<SupportedLanguage, string> = {
+  en: "en-IN",
+  hi: "hi-IN",
+  mr: "mr-IN",
+};
 
 export function useNarration() {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
@@ -26,7 +33,7 @@ export function useNarration() {
   }, []);
 
   const speak = useCallback(
-    (text: string, id: string) => {
+    (text: string, id: string, language: SupportedLanguage = "en") => {
       if (!supported) return;
       const ss = window.speechSynthesis;
       if (speakingId === id && (ss.speaking || ss.pending)) {
@@ -37,14 +44,17 @@ export function useNarration() {
       ss.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       const voices = ss.getVoices();
+      const targetLang = VOICE_LANG_MAP[language];
+      const prefix = targetLang.split("-")[0];
       const preferred =
-        voices.find((v) => v.lang === "en-IN") ||
+        voices.find((v) => v.lang === targetLang) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ||
         voices.find((v) => /^en/i.test(v.lang));
       if (preferred) {
         utterance.voice = preferred;
         utterance.lang = preferred.lang;
       } else {
-        utterance.lang = "en-IN";
+        utterance.lang = targetLang;
       }
       utterance.rate = 0.96;
       utterance.onstart = () => setSpeakingId(id);

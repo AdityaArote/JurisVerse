@@ -135,8 +135,8 @@ export function DoctrineMap({
 
       {scope === "all" || !activeAnalysis ? (
         <>
-          {/* Cross-Case Overview SVG */}
-          <div className="mt-5 overflow-x-auto pb-2">
+          {/* Cross-Case Overview SVG (Desktop >= md) */}
+          <div className="mt-5 hidden overflow-x-auto pb-2 md:block">
             <div className="min-w-[760px]">
               <svg
                 viewBox="0 0 860 285"
@@ -182,7 +182,10 @@ export function DoctrineMap({
                   const edgeRevealed =
                     (!from.caseSlug || isCaseRevealed(from.caseSlug)) &&
                     (!to.caseSlug || isCaseRevealed(to.caseSlug));
-                  const displayEdgeLabel = edgeRevealed ? edge.label : "Complete Both to Unseal";
+                  const displayEdgeLabel = edgeRevealed ? edge.label : "Sealed";
+                  const pillW = edgeRevealed
+                    ? Math.max(92, Math.round(displayEdgeLabel.length * 5.6 + 16))
+                    : 52;
                   return (
                     <g key={`${edge.from}-${edge.to}`}>
                       <line
@@ -195,9 +198,9 @@ export function DoctrineMap({
                         strokeDasharray={dashed ? "5 4" : undefined}
                       />
                       <rect
-                        x={midX - 54}
+                        x={midX - pillW / 2}
                         y={midY - 9}
-                        width="108"
+                        width={pillW}
                         height="17"
                         rx="2"
                         fill="#12100E"
@@ -272,6 +275,89 @@ export function DoctrineMap({
                 })}
               </svg>
             </div>
+          </div>
+
+          {/* Mobile Vertical-Timeline Doctrine Map (md:hidden) */}
+          <div className="mt-4 space-y-5 md:hidden">
+            {[
+              {
+                title: "LINEAGE I · ARTICLE 21 LIBERTY & DIGNITY",
+                ids: ["gopalan", "maneka", "ratlam", "vishaka"],
+              },
+              {
+                title: "LINEAGE II · ARTICLE 368 & SUPREMACY",
+                ids: ["golaknath", "kesavananda"],
+              },
+            ].map((lineage) => (
+              <div key={lineage.title} className="space-y-2.5">
+                <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                  {lineage.title}
+                </div>
+                <div className="space-y-2.5 border-l border-[rgba(194,162,109,0.35)] pl-3.5">
+                  {lineage.ids.map((id, idx) => {
+                    const node = DOCTRINE_NODES.find((n) => n.id === id);
+                    if (!node) return null;
+                    const unlocked = isNodeUnlocked(node);
+                    const isSelected = node.id === selectedNode.id;
+                    const nextId = lineage.ids[idx + 1];
+                    const nextEdge = nextId
+                      ? DOCTRINE_EDGES.find(
+                          (e) => e.from === node.id && e.to === nextId
+                        )
+                      : undefined;
+                    const nextNode = nextId
+                      ? DOCTRINE_NODES.find((n) => n.id === nextId)
+                      : undefined;
+                    const edgeRevealed =
+                      nextEdge &&
+                      (!node.caseSlug || isCaseRevealed(node.caseSlug)) &&
+                      (!nextNode?.caseSlug || isCaseRevealed(nextNode.caseSlug));
+
+                    return (
+                      <div key={node.id} className="space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(node.id)}
+                          className={`w-full rounded-[3px] border p-3 text-left transition ${
+                            isSelected
+                              ? "border-[#EFEAE0] bg-[#1B1815]"
+                              : unlocked
+                              ? "border-[#C2A26D]/55 bg-[#1B1815]"
+                              : "border-[rgba(239,234,224,0.14)] bg-[#171411]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 font-mono-citation text-[9.5px]">
+                            <span className={unlocked ? "text-[#C2A26D]" : "text-[#9A9286]"}>
+                              {node.year} ·{" "}
+                              {node.isHistoricalAnchor
+                                ? unlocked
+                                  ? "UNLOCKED ANCHOR"
+                                  : "SEALED ANCHOR"
+                                : unlocked
+                                ? "UNSEALED"
+                                : "SEALED"}
+                            </span>
+                            {unlocked ? (
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[#C2A26D]" />
+                            ) : (
+                              <Lock className="h-3.5 w-3.5 text-[#9A9286]" />
+                            )}
+                          </div>
+                          <div className="mt-1 text-sm font-medium text-[#EFEAE0]">
+                            {node.title}
+                          </div>
+                        </button>
+                        {nextEdge && (
+                          <div className="pl-2 font-mono-citation text-[9px] text-[#9A9286]">
+                            ↓ {edgeRevealed ? nextEdge.label : "Sealed"}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Selected Node Detail Card */}

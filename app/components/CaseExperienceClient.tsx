@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type { CameraPreset, LandmarkCase, LearningMode, LearningStage } from "@/app/types/case";
+import { DIAGNOSTIC_QUESTIONS } from "@/app/data/doctrine";
+import { applyLocalizedCase } from "@/app/data/cases/translations";
+import { LANGUAGE_OPTIONS, UI_COPY } from "@/app/lib/i18n";
+import type {
+  CameraPreset,
+  LandmarkCase,
+  LearningMode,
+  LearningStage,
+  SupportedLanguage,
+} from "@/app/types/case";
 import { useStudentStore } from "@/app/hooks/useStudentStore";
 import { useNarration } from "@/app/hooks/useNarration";
 import { useHearingStore } from "@/app/store/useHearingStore";
@@ -90,11 +99,13 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      tickTimer(1);
+      if (stage === "roleplay") {
+        tickTimer(1);
+      }
       checkAutoResume();
     }, 1000);
     return () => window.clearInterval(id);
-  }, [tickTimer, checkAutoResume]);
+  }, [stage, tickTimer, checkAutoResume]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -107,6 +118,12 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
   }, [setFreeLook]);
 
   const progress = store.getCaseProgress(caseItem.slug);
+  const lang: SupportedLanguage = store.profile.preferredLanguage || "en";
+  const uiCopy = UI_COPY[lang];
+  const localizedCase = useMemo(
+    () => applyLocalizedCase(caseItem, lang),
+    [caseItem, lang]
+  );
   const resolvedRole = progress.prediction?.roleAtPredict || progress.selectedRole || "petitioner";
   const hasEarnedSeal =
     store.profile.badges.length > 0 ||
@@ -176,10 +193,10 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               href="/"
               className="inline-flex items-center gap-1.5 font-mono-citation text-[10px] text-[#C2A26D] transition hover:text-[#EFEAE0]"
             >
-              <ArrowLeft className="h-3 w-3" /> Return to Courtroom &amp; Doctrine Map
+              <ArrowLeft className="h-3 w-3" /> {uiCopy.backToCourtroom}
             </Link>
             <h1 className="font-serif-display text-2xl font-normal tracking-[-0.02em] text-[#EFEAE0] sm:text-4xl">
-              {caseItem.name}
+              {localizedCase.name}
             </h1>
             <div className="flex flex-wrap items-center gap-2 font-mono-citation text-[#9A9286]">
               <span>
@@ -197,12 +214,37 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
 
           <div className="flex flex-col items-end gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="group"
+                aria-label="Case Language"
+                className="inline-flex rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#1B1815] p-0.5"
+              >
+                {LANGUAGE_OPTIONS.map((opt) => {
+                  const active = lang === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => store.setPreferredLanguage(opt.id)}
+                      className={`rounded-[2px] px-2.5 py-1 text-[11px] font-medium transition ${
+                        active
+                          ? "bg-[#C2A26D] text-[#12100E]"
+                          : "text-[#9A9286] hover:text-[#EFEAE0]"
+                      }`}
+                    >
+                      {opt.nativeLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
                 onClick={() => setDoctrineOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(194,162,109,0.45)] bg-[#1B1815] px-3 py-1 font-mono-citation text-[10px] text-[#C2A26D] transition hover:border-[#C2A26D] hover:bg-[#C2A26D] hover:text-[#12100E]"
               >
-                <GitBranch className="h-3 w-3" /> Case Doctrine Map
+                <GitBranch className="h-3 w-3" /> {uiCopy.caseDoctrineMap}
               </button>
 
               {/* Step 7: Learn vs Moot Mode Toggle */}
@@ -220,7 +262,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
                       : "text-[#9A9286] hover:text-[#EFEAE0]"
                   }`}
                 >
-                  <Sparkles className="h-3 w-3" /> Learn Mode
+                  <Sparkles className="h-3 w-3" /> {uiCopy.learnMode}
                 </button>
                 <button
                   type="button"
@@ -231,7 +273,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
                       : "text-[#9A9286] hover:text-[#EFEAE0]"
                   }`}
                 >
-                  <Shield className="h-3 w-3" /> Moot Mode
+                  <Shield className="h-3 w-3" /> {uiCopy.mootMode}
                 </button>
               </div>
             </div>
@@ -259,7 +301,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
                     {s.id === "arguments" && <Scale className="h-3.5 w-3.5" />}
                     {s.id === "roleplay" && <Gavel className="h-3.5 w-3.5" />}
                     {s.id === "quiz" && <HelpCircle className="h-3.5 w-3.5" />}
-                    <span>{s.label}</span>
+                    <span>{uiCopy.stageLabels[s.id]}</span>
                     {s.id === "quiz" && !progress.judgmentRevealed && (
                       <Lock className="h-3 w-3 text-[#9A9286]" />
                     )}
@@ -293,6 +335,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
 
         {/* Directed Proceeding Controller (Synced with Stages A -> G) */}
         <HearingSessionBar
+          language={lang}
           hasEarnedSeal={hasEarnedSeal}
           clerkCoachOpen={clerkCoachOpen}
           onToggleClerkCoach={() => store.toggleClerkCoach(!clerkCoachOpen)}
@@ -306,7 +349,8 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
         <section className="rounded-[4px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-5 text-[#EFEAE0] sm:p-8">
           {stage === "facts" && (
             <FactsExhibitsStage
-              caseItem={caseItem}
+              caseItem={localizedCase}
+              language={lang}
               mode={store.profile.preferredMode}
               plainEnglish={plainEnglish}
               judgmentRevealed={progress.judgmentRevealed}
@@ -324,7 +368,8 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
 
           {stage === "storyboard" && (
             <StoryboardStage
-              caseItem={caseItem}
+              caseItem={localizedCase}
+              language={lang}
               judgmentRevealed={progress.judgmentRevealed}
               visitedScenes={progress.visitedScenes}
               onVisitScene={(num) => store.markSceneVisited(caseItem.slug, num)}
@@ -336,7 +381,8 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
 
           {stage === "arguments" && (
             <ArgumentsStage
-              caseItem={caseItem}
+              caseItem={localizedCase}
+              language={lang}
               mode={store.profile.preferredMode}
               plainEnglish={plainEnglish}
               selectedRole={progress.selectedRole}
@@ -362,7 +408,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
 
           {stage === "roleplay" && (
             <RolePlayStage
-              caseItem={caseItem}
+              caseItem={localizedCase}
               mode={store.profile.preferredMode}
               plainEnglish={plainEnglish}
               prediction={progress.prediction}
@@ -422,7 +468,12 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               writtenArgument={progress.writtenArgument}
               rubricGrade={progress.rubricGrade}
               postTestDone={Boolean(store.profile.analytics.postTest)}
-              allCasesCompleted={Object.keys(store.profile.completedCases).length >= 4}
+              unlockedPostCount={
+                DIAGNOSTIC_QUESTIONS.filter((q) =>
+                  Boolean(store.profile.completedCases[q.coveredCaseSlug])
+                ).length
+              }
+              totalPostCount={DIAGNOSTIC_QUESTIONS.length}
               onInitAssessment={(ids) => store.initCaseAssessment(caseItem.slug, ids)}
               onAnswerQuestion={(qId, rec) =>
                 store.answerAssessmentQuestion(caseItem.slug, qId, rec)
@@ -440,7 +491,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           )}
 
           <p className="mt-8 border-t border-[rgba(239,234,224,0.14)] pt-4 text-xs text-[#9A9286]">
-            JurisVerse Educational Simulation • Reconstructed dialogue and storyboard summaries are for constitutional learning; refer to official Supreme Court Reports (SCR) for verbatim text.
+            JurisVerse Educational Simulation • Dramatised for learning; read the full judgment (official Supreme Court Reports) for authoritative legal citation.
           </p>
         </section>
       </main>
@@ -453,6 +504,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
         onOpenDiagnostic={(k) => setDiagnosticKind(k)}
         onOpenSwitchProfile={() => setAuthOpen(true)}
         onClearGuestProgress={store.clearGuestProgress}
+        onImportProfile={store.importProfileProgress}
       />
 
       <ProfileAuthModal

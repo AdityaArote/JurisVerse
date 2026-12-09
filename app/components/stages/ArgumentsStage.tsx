@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SourceStatusBadge, UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
+import { UI_COPY } from "@/app/lib/i18n";
 import type {
   CameraPreset,
   ConfidenceLevel,
@@ -9,6 +10,7 @@ import type {
   LearningMode,
   PredictionRecord,
   RoleType,
+  SupportedLanguage,
 } from "@/app/types/case";
 import { AlertTriangle, CheckCircle2, Compass, Gavel, Info, Lock, Scale } from "lucide-react";
 
@@ -61,6 +63,7 @@ function hasLegalAnchor(text: string, caseItem: LandmarkCase): boolean {
 
 interface ArgumentsStageProps {
   caseItem: LandmarkCase;
+  language?: SupportedLanguage;
   mode: LearningMode;
   plainEnglish: boolean;
   selectedRole: RoleType | null;
@@ -82,6 +85,7 @@ interface ArgumentsStageProps {
 
 export function ArgumentsStage({
   caseItem,
+  language = "en",
   mode,
   plainEnglish,
   selectedRole,
@@ -136,15 +140,17 @@ export function ArgumentsStage({
     (o) => o.id === prediction?.choiceId
   );
 
+  const uiCopy = UI_COPY[language];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(239,234,224,0.14)] pb-5">
         <div>
           <span className="font-mono-citation text-[#C2A26D]">
-            Stage 03 · Counsel Brief &amp; Pre-Ruling Prediction
+            {uiCopy.argumentsEyebrow}
           </span>
           <h2 className="font-serif-display mt-1 text-2xl font-normal tracking-[-0.02em] text-[#EFEAE0] sm:text-3xl">
-            Weigh Both Sides &amp; Commit to Your Prediction
+            {uiCopy.argumentsHeading}
           </h2>
         </div>
 
@@ -158,7 +164,7 @@ export function ArgumentsStage({
                 : "text-[#9A9286] hover:text-[#EFEAE0]"
             }`}
           >
-            Petitioner’s Bench
+            {uiCopy.petitionersBench}
           </button>
           <button
             type="button"
@@ -169,7 +175,7 @@ export function ArgumentsStage({
                 : "text-[#9A9286] hover:text-[#EFEAE0]"
             }`}
           >
-            State’s Bench
+            {uiCopy.statesBench}
           </button>
         </div>
       </div>
@@ -189,7 +195,7 @@ export function ArgumentsStage({
               {caseItem.arguments.petitionerTitle}
             </div>
             <ul className="space-y-3 p-4 text-sm leading-relaxed text-[#EFEAE0]/90">
-              {(showPlain
+              {(showPlain && language === "en"
                 ? caseItem.arguments.petitionerPlainPoints
                 : caseItem.arguments.petitionerPoints
               ).map((pt, i) => (
@@ -213,7 +219,7 @@ export function ArgumentsStage({
               {caseItem.arguments.stateTitle}
             </div>
             <ul className="space-y-3 p-4 text-sm leading-relaxed text-[#EFEAE0]/90">
-              {(showPlain
+              {(showPlain && language === "en"
                 ? caseItem.arguments.statePlainPoints
                 : caseItem.arguments.statePoints
               ).map((pt, i) => (
@@ -324,16 +330,41 @@ export function ArgumentsStage({
               />
             </div>
             {caseItem.proceeding.appearances.length > 0 && (
-              <div className="grid grid-cols-1 gap-2 border-t border-[rgba(239,234,224,0.1)] pt-2 sm:grid-cols-2">
-                {caseItem.proceeding.appearances.map((appRec, idx) => (
-                  <div key={idx} className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#EFEAE0]">
-                      <span>{appRec.partyLabel}</span>
-                      <SourceStatusBadge status={appRec.verificationStatus} />
+              <div className="space-y-2 border-t border-[rgba(239,234,224,0.1)] pt-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {caseItem.proceeding.appearances.map((appRec, idx) => (
+                    <div key={idx} className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#EFEAE0]">
+                        <span>{appRec.partyLabel}</span>
+                        <SourceStatusBadge status={appRec.verificationStatus} />
+                      </div>
+                      <p className="text-[11px] text-[#9A9286]">{appRec.counselSummary}</p>
                     </div>
-                    <p className="text-[11px] text-[#9A9286]">{appRec.counselSummary}</p>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="font-medium text-[#EFEAE0]">Interveners / Amicus Curiae:</span>
+                  {caseItem.proceeding.hasInterveners ? (
+                    <>
+                      <SourceStatusBadge
+                        status={caseItem.proceeding.intervenersStatus || "TODO-verify"}
+                      />
+                      <span className="text-[#9A9286]">
+                        {caseItem.proceeding.intervenerSummary || "Intervener submissions noted."}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <SourceStatusBadge
+                        status={caseItem.proceeding.intervenersStatus || "TODO-verify"}
+                        customLabel="Unverified · Interveners"
+                      />
+                      <span className="text-[#9A9286]">
+                        Full cause-title intervener appearances remain unverified (do not assume none).
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
             )}
             {caseItem.proceeding.benchComposition.verifyNote && (

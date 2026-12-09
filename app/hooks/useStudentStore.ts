@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CASES } from "@/app/data/cases";
+import { DIAGNOSTIC_QUESTIONS } from "@/app/data/doctrine";
+import { selectTransferQuestionIds } from "@/app/lib/transferDraw";
+import { MILESTONE_BADGE_TITLES } from "@/app/lib/badges";
+import { parseAndValidateProfileImport } from "@/app/lib/profileTransfer";
 import type {
   AssessmentAnswerRecord,
   CaseSessionProgress,
@@ -17,6 +21,7 @@ import type {
   RubricGradeResult,
   StudentAnalytics,
   StudentProfile,
+  SupportedLanguage,
 } from "@/app/types/case";
 
 const USERS_KEY = "jurisverse_users_v4";
@@ -49,6 +54,7 @@ function emptyAnalytics(): StudentAnalytics {
     unsureCorrect: 0,
     unsureWrong: 0,
     stageVisits: {},
+    conceptStats: {},
     preTest: null,
     postTest: null,
   };
@@ -90,6 +96,7 @@ function createGuestProfile(): StudentProfile {
     institution: "Open Constitutional Simulation",
     isGuest: true,
     preferredMode: "learn",
+    preferredLanguage: "en",
     xp: 0,
     badges: [],
     masteredConcepts: [],
@@ -111,6 +118,7 @@ function createDemoProfile(): StudentProfile {
     institution: "National Law University, Delhi",
     isGuest: false,
     preferredMode: "learn",
+    preferredLanguage: "en",
     xp: 195,
     badges: ["Fair Procedure Scholar"],
     masteredConcepts: ["art14", "art19", "art21", "natural_justice", "procedural_fairness"],
@@ -175,6 +183,10 @@ function normalizeProfile(raw: Partial<StudentProfile> & { name?: string; email?
     institution: raw.institution || base.institution,
     isGuest: Boolean(raw.isGuest),
     preferredMode: raw.preferredMode === "moot" ? "moot" : "learn",
+    preferredLanguage:
+      raw.preferredLanguage === "hi" || raw.preferredLanguage === "mr"
+        ? raw.preferredLanguage
+        : "en",
     clerkCoachEnabled:
       typeof raw.clerkCoachEnabled === "boolean" ? raw.clerkCoachEnabled : undefined,
     xp: typeof raw.xp === "number" ? raw.xp : 0,
@@ -261,6 +273,22 @@ export function shuffleAndPickIds(allIds: string[], count: number): string[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy.slice(0, Math.min(count, copy.length));
+}
+
+function accumulateConceptStats(
+  existing: StudentAnalytics["conceptStats"] | undefined,
+  tags: ConceptTag[],
+  isCorrect: boolean
+): NonNullable<StudentAnalytics["conceptStats"]> {
+  const next = { ...(existing || {}) };
+  for (const tag of tags) {
+    const prev = next[tag] || { answered: 0, correct: 0 };
+    next[tag] = {
+      answered: prev.answered + 1,
+      correct: prev.correct + (isCorrect ? 1 : 0),
+    };
+  }
+  return next;
 }
 
 export function useStudentStore() {
@@ -560,14 +588,33 @@ export function useStudentStore() {
       const current = getCaseProgress(slug);
       const prevScore = current.decorumResult?.score ?? 0;
       const gained = decorumResult.score >= 4 && prevScore < 4 ? 10 : 0;
-      updateCaseProgress(
-        slug,
-        (c) => ({ ...c, decorumResult }),
-        gained,
-        gained > 0 ? `Courtroom Decorum ${decorumResult.score}/5` : undefined
-      );
+      let badgeUnlocked = false;
+
+      commitProfile((prev) => {
+        const curr = { ...emptyCaseProgress(), ...(prev.caseProgress[slug] || {}) };
+        const grantsExemplar =
+          decorumResult.score >= 5 &&
+          !prev.badges.includes(MILESTONE_BADGE_TITLES.BENCH_DECORUM_EXEMPLAR);
+        if (grantsExemplar) badgeUnlocked = true;
+        return {
+          ...prev,
+          xp: Math.max(0, prev.xp + gained),
+          badges: grantsExemplar
+            ? [...prev.badges, MILESTONE_BADGE_TITLES.BENCH_DECORUM_EXEMPLAR]
+            : prev.badges,
+          caseProgress: {
+            ...prev.caseProgress,
+            [slug]: { ...curr, decorumResult },
+          },
+        };
+      });
+      if (badgeUnlocked) {
+        notify(`Milestone Badge Earned: ${MILESTONE_BADGE_TITLES.BENCH_DECORUM_EXEMPLAR}`);
+      } else if (gained > 0) {
+        notify(`+${gained} XP • Courtroom Decorum ${decorumResult.score}/5`);
+      }
     },
-    [getCaseProgress, updateCaseProgress]
+    [commitProfile, getCaseProgress, notify]
   );
 
   const saveJudgeVoteAndDraft = useCallback(
@@ -648,10 +695,18 @@ export function useStudentStore() {
   );
 
   const initCaseAssessment = useCallback(
-    (slug: CaseSlug, allQuestionIds: string[]) => {
+    (slug: CaseSlug, _allQuestionIds?: string[]) => {
       const current = getCaseProgress(slug);
-      if (current.assessmentQuestionIds.length >= 10) return;
-      const selected = shuffleAndPickIds(allQuestionIds, 10);
+      const bank = CASES[slug]?.questionBank || [];
+      if (current.assessmentQuestionIds.length >= 10) {
+        const crossCount = current.assessmentQuestionIds.filter(
+          (id) => bank.find((q) => q.id === id)?.type === "crosscase"
+        ).length;
+        if (crossCount >= 2 || Object.keys(current.assessmentAnswers).length > 0) {
+          return;
+        }
+      }
+      const selected = selectTransferQuestionIds(bank, 10, 2);
       updateCaseProgress(slug, (c) => ({
         ...c,
         assessmentQuestionIds: selected,
@@ -669,11 +724,15 @@ export function useStudentStore() {
       const current = getCaseProgress(slug);
       if (current.assessmentAnswers[questionId]) return;
 
-      const xpGain = record.isCorrect
+      const question = CASES[slug]?.questionBank.find((q) => q.id === questionId);
+      const baseXp = record.isCorrect
         ? profile.preferredMode === "moot"
           ? 20
           : 15
         : 0;
+      const calibrationBonus =
+        record.isCorrect && record.confidence === "sure" ? 5 : 0;
+      const xpGain = baseXp + calibrationBonus;
 
       commitProfile((prev) => {
         const currCase = { ...emptyCaseProgress(), ...(prev.caseProgress[slug] || {}) };
@@ -701,12 +760,21 @@ export function useStudentStore() {
             confidentWrong: a.confidentWrong + (isSure && !record.isCorrect ? 1 : 0),
             unsureCorrect: a.unsureCorrect + (!isSure && record.isCorrect ? 1 : 0),
             unsureWrong: a.unsureWrong + (!isSure && !record.isCorrect ? 1 : 0),
+            conceptStats: accumulateConceptStats(
+              a.conceptStats,
+              question?.conceptTags || [],
+              record.isCorrect
+            ),
           },
         };
       });
 
       if (xpGain > 0) {
-        notify(`+${xpGain} XP • Accurate Reasoning`);
+        notify(
+          calibrationBonus > 0
+            ? `+${xpGain} XP • Accurate & Calibrated`
+            : `+${xpGain} XP • Accurate Reasoning`
+        );
       }
     },
     [commitProfile, getCaseProgress, notify, profile.preferredMode]
@@ -803,8 +871,14 @@ export function useStudentStore() {
     (cardId: string, isCorrect: boolean, confidence: ConfidenceLevel, finishBatch = false) => {
       const todayStr = new Date().toISOString().slice(0, 10);
       let gainedXp = isCorrect ? 10 : 0;
+      const newMilestones: string[] = [];
 
       commitProfile((prev) => {
+        const reviewedCard = prev.reviewQueue.find((c) => c.id === cardId);
+        const clearedMisconception = Boolean(
+          reviewedCard?.misconceptionFlagged && isCorrect
+        );
+
         const nextQueue = prev.reviewQueue.map((card) => {
           if (card.id !== cardId) return card;
           const nextBox: 1 | 2 | 3 | 4 = isCorrect
@@ -823,13 +897,27 @@ export function useStudentStore() {
         });
 
         let streak = prev.reviewStreak;
-        let streakBonus = 0;
         let lastReviewDate = prev.lastReviewDate;
         if (finishBatch && prev.lastReviewDate !== todayStr) {
           streak = prev.reviewStreak + 1;
           lastReviewDate = todayStr;
-          streakBonus = 25;
-          gainedXp += streakBonus;
+          gainedXp += 25;
+        }
+
+        const nextBadges = [...prev.badges];
+        if (
+          streak >= 7 &&
+          !nextBadges.includes(MILESTONE_BADGE_TITLES.SEVEN_DAY_STREAK)
+        ) {
+          nextBadges.push(MILESTONE_BADGE_TITLES.SEVEN_DAY_STREAK);
+          newMilestones.push(MILESTONE_BADGE_TITLES.SEVEN_DAY_STREAK);
+        }
+        if (
+          clearedMisconception &&
+          !nextBadges.includes(MILESTONE_BADGE_TITLES.MISCONCEPTION_CLEARED)
+        ) {
+          nextBadges.push(MILESTONE_BADGE_TITLES.MISCONCEPTION_CLEARED);
+          newMilestones.push(MILESTONE_BADGE_TITLES.MISCONCEPTION_CLEARED);
         }
 
         const a = prev.analytics || emptyAnalytics();
@@ -838,6 +926,7 @@ export function useStudentStore() {
         return {
           ...prev,
           xp: prev.xp + gainedXp,
+          badges: nextBadges,
           reviewQueue: nextQueue,
           reviewStreak: streak,
           lastReviewDate,
@@ -849,31 +938,56 @@ export function useStudentStore() {
             confidentWrong: a.confidentWrong + (isSure && !isCorrect ? 1 : 0),
             unsureCorrect: a.unsureCorrect + (!isSure && isCorrect ? 1 : 0),
             unsureWrong: a.unsureWrong + (!isSure && !isCorrect ? 1 : 0),
+            conceptStats: accumulateConceptStats(
+              a.conceptStats,
+              reviewedCard?.conceptTags || [],
+              isCorrect
+            ),
           },
         };
       });
 
-      if (gainedXp > 0) {
+      if (newMilestones.length > 0) {
+        notify(`Milestone Badge Earned: ${newMilestones.join(", ")}`);
+      } else if (gainedXp > 0) {
         notify(`+${gainedXp} XP • Chambers Review`);
       }
     },
     [commitProfile, notify]
   );
 
+  // Diagnostic tests award 0 XP (no flat reward without mastery verification)
   const submitDiagnosticTest = useCallback(
     (kind: "pre" | "post", answers: Record<string, number>, score: number, total: number) => {
       commitProfile((prev) => {
         const a = prev.analytics || emptyAnalytics();
-        const alreadyTaken = kind === "pre" ? Boolean(a.preTest) : Boolean(a.postTest);
+        const mergedAnswers =
+          kind === "post" ? { ...(a.postTest?.answers || {}), ...answers } : answers;
+        const computedScore =
+          kind === "post"
+            ? DIAGNOSTIC_QUESTIONS.filter(
+                (q) =>
+                  typeof mergedAnswers[q.id] === "number" &&
+                  mergedAnswers[q.id] === q.correctIndex
+              ).length
+            : score;
+        const computedTotal =
+          kind === "post"
+            ? Math.max(
+                total,
+                DIAGNOSTIC_QUESTIONS.filter(
+                  (q) => typeof mergedAnswers[q.id] === "number"
+                ).length
+              )
+            : total;
         return {
           ...prev,
-          xp: prev.xp + (alreadyTaken ? 0 : 15),
           analytics: {
             ...a,
             [kind === "pre" ? "preTest" : "postTest"]: {
-              score,
-              total,
-              answers,
+              score: computedScore,
+              total: computedTotal,
+              answers: mergedAnswers,
               completedAt: new Date().toISOString(),
             },
           },
@@ -881,8 +995,8 @@ export function useStudentStore() {
       });
       notify(
         kind === "pre"
-          ? `Pre-Test baseline saved (${score}/${total}) • +15 XP`
-          : `Post-Test recorded (${score}/${total}) • +15 XP`
+          ? `Pre-Test baseline saved (${score}/${total})`
+          : `Post-Test recorded (${score}/${total} unlocked)`
       );
     },
     [commitProfile, notify]
@@ -915,6 +1029,16 @@ export function useStudentStore() {
     (mode: LearningMode) => {
       commitProfile((prev) => ({ ...prev, preferredMode: mode }));
       notify(mode === "moot" ? "Moot Mode active: timed, no hints, stricter Bench." : "Learn Mode active: hints, glossary & plain-English enabled.");
+    },
+    [commitProfile, notify]
+  );
+
+  const setPreferredLanguage = useCallback(
+    (language: SupportedLanguage) => {
+      commitProfile((prev) => ({ ...prev, preferredLanguage: language }));
+      const label =
+        language === "hi" ? "हिन्दी (Hindi)" : language === "mr" ? "मराठी (Marathi)" : "English";
+      notify(`Language switched to ${label}`);
     },
     [commitProfile, notify]
   );
@@ -1045,6 +1169,25 @@ export function useStudentStore() {
     notify("Browser progress cleared.");
   }, [notify]);
 
+  const importProfileProgress = useCallback(
+    (rawJson: string): { ok: boolean; message: string } => {
+      const parsed = parseAndValidateProfileImport(rawJson);
+      if (!parsed.ok) {
+        return { ok: false, message: parsed.error };
+      }
+      const imported = parsed.profile;
+      const db = loadUsersDatabase();
+      db[imported.id] = imported;
+      persistUsersDatabase(db);
+      window.localStorage.setItem(SESSION_KEY, imported.id);
+      setProfile(imported);
+      setAllProfiles(Object.values(db));
+      notify(parsed.summary);
+      return { ok: true, message: parsed.summary };
+    },
+    [notify]
+  );
+
   return {
     profile,
     allProfiles,
@@ -1078,6 +1221,7 @@ export function useStudentStore() {
     submitDiagnosticTest,
     trackStageVisit,
     setPreferredMode,
+    setPreferredLanguage,
     resetCaseProgress,
     toggleOfflineMode,
     toggleOfflinePack,
@@ -1086,5 +1230,6 @@ export function useStudentStore() {
     signInDemo,
     switchToGuest,
     clearGuestProgress,
+    importProfileProgress,
   };
 }

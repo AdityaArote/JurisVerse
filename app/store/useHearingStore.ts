@@ -570,14 +570,17 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
 
   tickTimer: (deltaSec) => {
     const state = get();
-    if (!state.timerActive) return;
+    if (!state.timerActive || state.interruptionActive) return;
 
     const isPetitionerTurn =
       state.currentPhaseId === "D1_PETITIONER_OPENS" ||
       state.currentPhaseId === "D4_PETITIONER_REJOINDER" ||
       (state.currentPhaseId === "D2_BENCH_INTERRUPTIONS" &&
         state.activeRole !== "state");
-    const isRespondentTurn = state.currentPhaseId === "D3_RESPONDENT_REPLIES";
+    const isRespondentTurn =
+      state.currentPhaseId === "D3_RESPONDENT_REPLIES" ||
+      (state.currentPhaseId === "D2_BENCH_INTERRUPTIONS" &&
+        state.activeRole === "state");
 
     const nextPet = isPetitionerTurn
       ? Math.max(0, state.petitionerClockSec - deltaSec)

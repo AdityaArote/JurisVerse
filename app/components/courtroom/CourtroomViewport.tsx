@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CameraPreset } from "@/app/types/case";
 import {
   PRESET_TO_SHOT_ID,
@@ -72,7 +72,44 @@ export function CourtroomViewport({
   minimalHero = false,
 }: CourtroomViewportProps) {
   const [viewMode, setViewMode] = useState<"3d" | "realistic">("3d");
+  const [userOverrodeMode, setUserOverrodeMode] = useState(false);
+  const [autoFallbackReason, setAutoFallbackReason] = useState<string | null>(null);
   const [benchShotsOpen, setBenchShotsOpen] = useState(false);
+
+  // Auto-switch to lightweight 2D PhotorealisticStage on low-memory or reduced-motion devices
+  useEffect(() => {
+    if (userOverrodeMode || typeof window === "undefined") return;
+    const nav = window.navigator as Navigator & { deviceMemory?: number };
+    const prefersReduced =
+      reducedMotion ||
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    const lowMemory =
+      typeof nav.deviceMemory === "number" && nav.deviceMemory <= 2;
+    const lowCores =
+      typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency <= 2;
+
+    let webglOk = true;
+    try {
+      const probe = document.createElement("canvas");
+      webglOk = Boolean(
+        probe.getContext("webgl2") || probe.getContext("webgl")
+      );
+    } catch {
+      webglOk = false;
+    }
+
+    let reason: string | null = null;
+    if (prefersReduced) reason = "Reduced-motion preference active";
+    else if (lowMemory) reason = "Low-memory device detected";
+    else if (lowCores) reason = "Low-CPU device detected";
+    else if (!webglOk) reason = "WebGL unavailable";
+
+    const frame = window.requestAnimationFrame(() => {
+      setAutoFallbackReason(reason);
+      setViewMode(reason ? "realistic" : "3d");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [reducedMotion, userOverrodeMode]);
 
   const activeShotId = shotId ?? PRESET_TO_SHOT_ID[preset];
 
@@ -213,30 +250,65 @@ export function CourtroomViewport({
             <span className="mx-1.5 text-[10px] text-[#9A9286]/50" aria-hidden="true">
               |
             </span>
+            {autoFallbackReason && (
+              <span
+                title={`${autoFallbackReason} — auto-switched to 2D stage for smooth performance.`}
+                className="mr-1.5 hidden rounded-[2px] border border-[#C2A26D]/40 bg-[#1B1815] px-1.5 py-0.5 font-mono-citation text-[8.5px] text-[#C2A26D] md:inline"
+              >
+                2D Safe Mode
+              </span>
+            )}
             <button
               type="button"
-              onClick={() => setViewMode(viewMode === "3d" ? "realistic" : "3d")}
+              onClick={() => {
+                setUserOverrodeMode(true);
+                setViewMode(viewMode === "3d" ? "realistic" : "3d");
+              }}
               className="shrink-0 text-[11px] font-medium text-[#C2A26D] hover:text-[#EFEAE0]"
             >
-              {viewMode === "3d" ? "Photo View" : "3D View"}
+              {viewMode === "3d" ? "2D Photo View" : "3D Chamber View"}
             </button>
           </nav>
         </div>
       )}
 
-      <div className={viewMode === "3d" ? "h-full w-full" : "hidden"}>
-        <Courtroom3DCanvas
-          preset={preset}
-          shotId={activeShotId}
-          freeLook={freeLook}
-          reducedMotion={reducedMotion}
-          longSpeechActive={longSpeechActive}
-          speakerHoldMs={speakerHoldMs}
-          heroMode={heroMode}
-          paused={viewMode !== "3d"}
-        />
-      </div>
-      {viewMode === "realistic" && (
+      {minimalHero && (
+        <div className="pointer-events-none absolute right-4 top-4 z-30 flex items-center gap-2">
+          {autoFallbackReason && (
+            <span
+              title={`${autoFallbackReason} — auto-switched to 2D stage for smooth performance.`}
+              className="pointer-events-auto rounded-[3px] border border-[#C2A26D]/45 bg-[#12100E]/85 px-2.5 py-1 font-mono-citation text-[9px] text-[#C2A26D] backdrop-blur-md"
+            >
+              2D Safe Mode
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setUserOverrodeMode(true);
+              setViewMode(viewMode === "3d" ? "realistic" : "3d");
+            }}
+            className="pointer-events-auto rounded-[3px] border border-[rgba(239,234,224,0.18)] bg-[#12100E]/85 px-2.5 py-1 text-[11px] font-medium text-[#F3ECDD] backdrop-blur-md transition hover:border-[#C2A26D] hover:text-[#C2A26D]"
+          >
+            {viewMode === "3d" ? "2D Photo View" : "3D Chamber View"}
+          </button>
+        </div>
+      )}
+
+      {viewMode === "3d" ? (
+        <div className="h-full w-full">
+          <Courtroom3DCanvas
+            preset={preset}
+            shotId={activeShotId}
+            freeLook={freeLook}
+            reducedMotion={reducedMotion}
+            longSpeechActive={longSpeechActive}
+            speakerHoldMs={speakerHoldMs}
+            heroMode={heroMode}
+            paused={false}
+          />
+        </div>
+      ) : (
         <PhotorealisticStage
           preset={preset}
           onSelectPreset={onChangePreset}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CASE_LIST } from "@/app/data/cases";
+import { CASE_LIST, CASES } from "@/app/data/cases";
 import { DIAGNOSTIC_QUESTIONS } from "@/app/data/doctrine";
 import type { CaseCompletionRecord, CaseSlug, DiagnosticResult } from "@/app/types/case";
 import { CheckCircle2, ClipboardCheck, Lock, X, XCircle } from "lucide-react";
@@ -37,21 +37,37 @@ export function DiagnosticTestModal({
     new Set(DIAGNOSTIC_QUESTIONS.map((q) => q.coveredCaseSlug))
   );
   const completedCovered = coveredSlugs.filter((s) => Boolean(completedCases[s]));
-  const postTestUnlocked = completedCovered.length >= coveredSlugs.length;
+  const unlockedQuestions =
+    kind === "post"
+      ? DIAGNOSTIC_QUESTIONS.filter((q) => Boolean(completedCases[q.coveredCaseSlug]))
+      : DIAGNOSTIC_QUESTIONS;
+  const lockedQuestions =
+    kind === "post"
+      ? DIAGNOSTIC_QUESTIONS.filter((q) => !completedCases[q.coveredCaseSlug])
+      : [];
 
-  const total = DIAGNOSTIC_QUESTIONS.length;
-  const answeredCount = Object.keys(answers).length;
-  const score = DIAGNOSTIC_QUESTIONS.reduce(
+  const total = unlockedQuestions.length;
+  const answeredCount = unlockedQuestions.filter(
+    (q) => typeof answers[q.id] === "number"
+  ).length;
+  const score = unlockedQuestions.reduce(
     (acc, q) => (answers[q.id] === q.correctIndex ? acc + 1 : acc),
     0
   );
+  const preSubsetScore =
+    existingPre && kind === "post" && total > 0
+      ? unlockedQuestions.reduce(
+          (acc, q) => (existingPre.answers[q.id] === q.correctIndex ? acc + 1 : acc),
+          0
+        )
+      : null;
 
   const handleFinish = () => {
     setSubmitted(true);
     onSubmit(kind, answers, score, total);
   };
 
-  const gain = existingPre && kind === "post" ? score - existingPre.score : null;
+  const gain = preSubsetScore !== null ? score - preSubsetScore : null;
 
   return (
     <div
@@ -69,7 +85,9 @@ export function DiagnosticTestModal({
           <div>
             <div className="flex items-center gap-1.5 font-mono-citation text-[#C2A26D]">
               <ClipboardCheck className="h-3.5 w-3.5" />
-              {kind === "pre" ? "Baseline Pre-Test" : "Outcome Post-Test"} · {total} Scenarios
+              {kind === "pre"
+                ? `Baseline Pre-Test · ${DIAGNOSTIC_QUESTIONS.length} Scenarios`
+                : `Outcome Post-Test · ${total}/${DIAGNOSTIC_QUESTIONS.length} Unlocked`}
             </div>
             <h2
               id="diagnostic-title"
@@ -90,14 +108,14 @@ export function DiagnosticTestModal({
           </button>
         </div>
 
-        {kind === "post" && !postTestUnlocked ? (
+        {kind === "post" && unlockedQuestions.length === 0 ? (
           <div className="mt-5 rounded-[3px] border border-[rgba(194,162,109,0.4)] bg-[#12100E] p-6 text-center">
             <Lock className="mx-auto h-6 w-6 text-[#C2A26D]" />
             <h3 className="font-serif-display mt-3 text-xl text-[#EFEAE0]">
-              Post-Test Unlocks After Completing All {coveredSlugs.length} Covered Cases
+              Complete at Least One Case to Unlock Matching Post-Test Items
             </h3>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#9A9286]">
-              To prevent holdings from leaking before you study a case, the outcome Post-Test unlocks only after completing every case it tests ({completedCovered.length}/{coveredSlugs.length} completed).
+              Post-Test items unlock per case as you finish each landmark judgment ({completedCovered.length}/{coveredSlugs.length} cases completed, 0/{DIAGNOSTIC_QUESTIONS.length} questions unlocked).
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2 text-left text-xs">
               {CASE_LIST.map((item) => {
@@ -132,7 +150,7 @@ export function DiagnosticTestModal({
         ) : (
         <>
         <div className="mt-5 space-y-4">
-          {DIAGNOSTIC_QUESTIONS.map((q, idx) => {
+          {unlockedQuestions.map((q, idx) => {
             const picked = answers[q.id];
             const revealItemOutcome =
               submitted && kind === "post" && Boolean(completedCases[q.coveredCaseSlug]);
@@ -141,8 +159,13 @@ export function DiagnosticTestModal({
                 key={q.id}
                 className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-4"
               >
-                <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                  Scenario 0{idx + 1}
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono-citation text-[10px] text-[#C2A26D]">
+                  <span>Scenario 0{idx + 1}</span>
+                  {kind === "post" && (
+                    <span className="text-[#9A9286]">
+                      Unlocked via {CASES[q.coveredCaseSlug].shortTitle}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1 text-sm leading-relaxed text-[#EFEAE0]">
                   {q.prompt}
@@ -192,6 +215,24 @@ export function DiagnosticTestModal({
               </div>
             );
           })}
+          {lockedQuestions.map((lq) => (
+            <div
+              key={lq.id}
+              className="flex items-center justify-between gap-3 rounded-[3px] border border-[rgba(239,234,224,0.1)] bg-[#12100E]/55 px-4 py-3 text-xs text-[#9A9286]"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Lock className="h-3.5 w-3.5 text-[#C2A26D]" />
+                Locked Scenario · Complete{" "}
+                <strong className="text-[#EFEAE0]">
+                  {CASES[lq.coveredCaseSlug].shortTitle}
+                </strong>{" "}
+                to unlock
+              </span>
+              <span className="font-mono-citation text-[9px] text-[#C2A26D]">
+                Holding Sealed
+              </span>
+            </div>
+          ))}
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(239,234,224,0.14)] pt-4">
@@ -202,9 +243,14 @@ export function DiagnosticTestModal({
                 <strong className="text-[#C2A26D]">
                   {score}/{total}
                 </strong>
-                {gain !== null && (
+                {kind === "post" && (
+                  <span className="ml-1.5 text-[#9A9286]">
+                    ({total}/{DIAGNOSTIC_QUESTIONS.length} unlocked)
+                  </span>
+                )}
+                {gain !== null && preSubsetScore !== null && (
                   <span className="ml-2 text-[#84b891]">
-                    ({gain >= 0 ? `+${gain}` : gain} vs. Pre-Test {existingPre?.score}/{total})
+                    ({gain >= 0 ? `+${gain}` : gain} vs. Pre-Test {preSubsetScore}/{total} on unlocked items)
                   </span>
                 )}
               </div>
@@ -229,7 +275,7 @@ export function DiagnosticTestModal({
               >
                 {answeredCount < total
                   ? `Complete all ${total} scenarios`
-                  : `Submit ${kind === "pre" ? "Pre-Test" : "Post-Test"} (+15 XP)`}
+                  : `Submit ${kind === "pre" ? "Pre-Test" : "Post-Test"}`}
               </button>
             </>
           )}

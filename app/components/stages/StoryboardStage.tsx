@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import type { CameraPreset, LandmarkCase, StoryPanel } from "@/app/types/case";
+import type {
+  CameraPreset,
+  LandmarkCase,
+  StoryPanel,
+  SupportedLanguage,
+} from "@/app/types/case";
 import {
   BookOpenCheck,
   CheckSquare,
@@ -20,6 +25,7 @@ import {
 
 interface StoryboardStageProps {
   caseItem: LandmarkCase;
+  language?: SupportedLanguage;
   judgmentRevealed: boolean;
   visitedScenes: number[];
   onVisitScene: (sceneNumber: number) => void;
@@ -27,7 +33,7 @@ interface StoryboardStageProps {
   narration: {
     speakingId: string | null;
     supported: boolean;
-    speak: (text: string, id: string) => void;
+    speak: (text: string, id: string, language?: SupportedLanguage) => void;
     stop: () => void;
   };
   onContinue: () => void;
@@ -250,6 +256,7 @@ function PanelCard({
 
 export function StoryboardStage({
   caseItem,
+  language = "en",
   judgmentRevealed,
   visitedScenes,
   onVisitScene,
@@ -405,7 +412,7 @@ export function StoryboardStage({
                   panel={panel}
                   isSpeaking={narration.speakingId === panel.id}
                   onSelect={() => handleSelectPanel(panel)}
-                  onSpeak={() => narration.speak(panel.narration, panel.id)}
+                  onSpeak={() => narration.speak(panel.narration, panel.id, language)}
                 />
               ))}
             </div>
@@ -450,7 +457,11 @@ export function StoryboardStage({
               isSpeaking={narration.speakingId === activeGuidedPanel.id}
               onSelect={() => handleSelectPanel(activeGuidedPanel)}
               onSpeak={() =>
-                narration.speak(activeGuidedPanel.narration, activeGuidedPanel.id)
+                narration.speak(
+                  activeGuidedPanel.narration,
+                  activeGuidedPanel.id,
+                  language
+                )
               }
             />
           </div>

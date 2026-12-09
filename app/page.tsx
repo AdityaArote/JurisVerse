@@ -3,8 +3,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CASE_LIST } from "@/app/data/cases";
+import { CASE_TRANSLATIONS } from "@/app/data/cases/translations";
 import { getRankForXp } from "@/app/data/ranks";
-import type { CameraPreset, CaseSlug } from "@/app/types/case";
+import { LANGUAGE_OPTIONS, UI_COPY } from "@/app/lib/i18n";
+import type { CameraPreset, CaseSlug, SupportedLanguage } from "@/app/types/case";
 import { useStudentStore } from "@/app/hooks/useStudentStore";
 import { CourtroomViewport } from "./components/courtroom/CourtroomViewport";
 import { JurisVerseNav } from "./components/JurisVerseNav";
@@ -20,7 +22,7 @@ import { CardSpotlight } from "./components/ui/card-spotlight";
 import { CometCard } from "./components/ui/comet-card";
 import { LayoutTextFlip } from "./components/ui/layout-text-flip";
 import { ShinyButton } from "./components/ui/shiny-button";
-import { ChevronUp, Layers, X } from "lucide-react";
+import { Archive, BookOpen, ChevronUp, GitBranch, Layers, Scale, X } from "lucide-react";
 
 const HERO_NAV_ITEMS = [
   { label: "Courtroom", href: "#courtroom" },
@@ -284,7 +286,7 @@ export default function Home() {
                 spotlightRadius={240}
                 speed={0.58}
                 reducedMotion={reducedMotion}
-                className="font-hero-slab mt-2 text-3xl font-black leading-[1.08] lg:text-[42px]"
+                className="font-serif-display mt-2 text-3xl font-medium leading-[1.08] lg:text-[42px]"
               />
               <div className="my-3 h-px w-12 bg-[#C8A96A]/75" />
               <p className="text-[13px] font-normal text-[#B5AE9F]">
@@ -372,7 +374,7 @@ export default function Home() {
                 </button>
               </nav>
               <div className="mt-2 font-mono-citation text-[10px] text-[#B5AE9F]/85">
-                Your role: Counsel for the Petitioner
+                Appear as Petitioner, State, or Presiding Judge
               </div>
             </div>
 
@@ -413,8 +415,27 @@ export default function Home() {
           </div>
         </div>
 
-        {/* MOBILE EDITORIAL CAPTION & CTA (below 3D canvas, never covering it) */}
+        {/* MOBILE EDITORIAL CAPTION, SWIPEABLE CASE CHIPS & CTA (below 3D canvas, never covering it) */}
         <div className="border-t border-[rgba(239,234,224,0.12)] bg-[#0e0d0c] px-4 py-5 md:hidden">
+          <div className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto pb-1">
+            {CASE_LIST.map((item, idx) => {
+              const active = item.slug === selectedSlug;
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  onClick={() => setSelectedSlug(item.slug)}
+                  className={`shrink-0 rounded-[3px] border px-2.5 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? "border-[#C8A96A] bg-[#1B1815] text-[#F3ECDD]"
+                      : "border-[rgba(239,234,224,0.14)] bg-[#12100E] text-[#B5AE9F]"
+                  }`}
+                >
+                  0{idx + 1} · {shortIndexTitle(item.shortTitle)}
+                </button>
+              );
+            })}
+          </div>
           <div className="font-mono-citation text-[#B5AE9F]">
             {selectedEditorial.heroEyebrow}
           </div>
@@ -427,7 +448,7 @@ export default function Home() {
             spotlightRadius={170}
             speed={0.58}
             reducedMotion={reducedMotion}
-            className="font-hero-slab mt-1.5 text-2xl font-black leading-[1.1]"
+            className="font-serif-display mt-1.5 text-2xl font-medium leading-[1.1]"
           />
           <div className="my-2.5 h-px w-10 bg-[#C8A96A]/75" />
           <p className="text-xs text-[#B5AE9F]">
@@ -454,7 +475,7 @@ export default function Home() {
             </button>
           </div>
           <div className="mt-3 font-mono-citation text-[10px] text-[#B5AE9F]/85">
-            Your role: Counsel for the Petitioner
+            Appear as Petitioner, State, or Presiding Judge
           </div>
         </div>
       </section>
@@ -493,8 +514,8 @@ export default function Home() {
             return (
               <CometCard
                 key={item.slug}
-                rotateDepth={8}
-                translateDepth={12}
+                rotateDepth={5}
+                translateDepth={6}
                 className="h-full"
               >
                 <CardSpotlight
@@ -513,7 +534,14 @@ export default function Home() {
                   </div>
 
                   <h3 className="font-serif-display mt-4 text-2xl font-normal text-[#F3ECDD] sm:text-[28px]">
-                    {cleanCaseTitle(item.name)}
+                    {(() => {
+                      const activeLang: SupportedLanguage =
+                        store.profile.preferredLanguage || "en";
+                      return activeLang === "en"
+                        ? cleanCaseTitle(item.name)
+                        : CASE_TRANSLATIONS[item.slug]?.[activeLang]?.name ||
+                            cleanCaseTitle(item.name);
+                    })()}
                   </h3>
 
                   <p className="mt-3 max-w-[52ch] text-sm leading-[1.65] text-[#B5AE9F]">
@@ -535,13 +563,41 @@ export default function Home() {
                     href={`/cases/${item.slug}`}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F3ECDD] underline-offset-4 transition hover:text-[#C8A96A] hover:underline"
                   >
-                    <span>Argue This Case</span>
+                    <span>
+                      {UI_COPY[store.profile.preferredLanguage || "en"].argueThisCase}
+                    </span>
                     <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
                       →
                     </span>
                   </Link>
 
-                  <div className="flex items-center gap-4 text-[11px] text-[#B5AE9F]">
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#B5AE9F]">
+                    <div
+                      role="group"
+                      aria-label={`Language for ${item.shortTitle}`}
+                      className="inline-flex rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E] p-0.5"
+                    >
+                      {LANGUAGE_OPTIONS.map((opt) => {
+                        const active =
+                          (store.profile.preferredLanguage || "en") === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => store.setPreferredLanguage(opt.id)}
+                            title={opt.label}
+                            className={`rounded-[2px] px-2 py-0.5 text-[10px] font-medium transition ${
+                              active
+                                ? "bg-[#C8A96A] text-[#12100E]"
+                                : "text-[#9A9286] hover:text-[#F3ECDD]"
+                            }`}
+                          >
+                            {opt.shortLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
                     {rec && (
                       <span className="font-mono-citation text-[#C8A96A]">
                         {rec.bestScore}/{rec.totalQuestions} ({rec.accuracyPct}%)
@@ -583,7 +639,7 @@ export default function Home() {
       {/* ARCHIVAL COLOPHON FOOTER */}
       <footer
         id="archive"
-        className="border-t border-[rgba(239,234,224,0.14)] bg-[#12100E] px-4 py-10 sm:px-8"
+        className="border-t border-[rgba(239,234,224,0.14)] bg-[#12100E] px-4 pb-24 pt-10 sm:px-8 md:py-10"
       >
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-xl space-y-1.5">
@@ -591,7 +647,7 @@ export default function Home() {
               Archival Notice
             </div>
             <p className="text-xs leading-[1.65] text-[#B5AE9F]">
-              JurisVerse is a browser-first constitutional simulation. Reconstructed dialogues and scenes are authored for legal education; primary citations reference official Supreme Court Reports.
+              JurisVerse is a browser-first constitutional simulation. Dramatised for learning; read the full judgment in official Supreme Court Reports for verbatim legal text.
             </p>
           </div>
 
@@ -616,6 +672,37 @@ export default function Home() {
           </div>
         </div>
       </footer>
+
+      {/* MOBILE THUMB-REACHABLE BOTTOM TAB BAR (md:hidden; desktop >= 768px untouched) */}
+      <nav
+        aria-label="Mobile sections"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-[rgba(239,234,224,0.16)] bg-[#12100E]/95 backdrop-blur-md md:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      >
+        {(
+          [
+            { href: "#courtroom", label: "Courtroom", Icon: Scale },
+            { href: "#cases", label: "Cases", Icon: BookOpen },
+            { href: "#doctrine-map", label: "Doctrine", Icon: GitBranch },
+            { href: "#archive", label: "Archive", Icon: Archive },
+          ] as const
+        ).map(({ href, label, Icon }) => {
+          const active = activeNavHref === href;
+          return (
+            <a
+              key={href}
+              href={href}
+              onClick={() => setActiveNavHref(href)}
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition ${
+                active ? "text-[#C8A96A]" : "text-[#9A9286] hover:text-[#EFEAE0]"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{label}</span>
+            </a>
+          );
+        })}
+      </nav>
 
       {/* MOBILE THUMB-REACHABLE BOTTOM SHEET (Camera & 01–04 Case Index) */}
       {mobileDrawerOpen && (
@@ -717,6 +804,7 @@ export default function Home() {
         onOpenDiagnostic={(k) => setDiagnosticKind(k)}
         onOpenSwitchProfile={() => setAuthOpen(true)}
         onClearGuestProgress={store.clearGuestProgress}
+        onImportProfile={store.importProfileProgress}
       />
 
       <ProfileAuthModal

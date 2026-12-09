@@ -32,6 +32,7 @@ export type PredictFrameKind = "counsel_case_theory" | "judge_tentative_view";
 export type JudgeVoteChoice = "allow" | "allow_in_part" | "dismiss";
 
 export type LearningMode = "learn" | "moot";
+export type SupportedLanguage = "en" | "hi" | "mr";
 
 export type ConfidenceLevel = "sure" | "unsure";
 
@@ -283,6 +284,7 @@ export interface CaseProceedingData {
   };
   appearances: CaseAppearanceRecord[];
   hasInterveners: boolean;
+  intervenersStatus?: SourceVerificationLevel;
   intervenerSummary?: string;
   opinions: CaseOpinionEntry[];
   postJudgment: {
@@ -455,6 +457,7 @@ export interface StudentAnalytics {
   unsureCorrect: number;
   unsureWrong: number;
   stageVisits: Partial<Record<CaseSlug, Partial<Record<LearningStage, number>>>>;
+  conceptStats?: Partial<Record<ConceptTag, { answered: number; correct: number }>>;
   preTest: DiagnosticResult | null;
   postTest: DiagnosticResult | null;
 }
@@ -465,6 +468,7 @@ export interface StudentProfile {
   institution: string;
   isGuest?: boolean;
   preferredMode: LearningMode;
+  preferredLanguage?: SupportedLanguage;
   clerkCoachEnabled?: boolean;
   xp: number;
   badges: string[];

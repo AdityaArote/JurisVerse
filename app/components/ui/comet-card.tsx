@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionValue,
@@ -22,7 +22,20 @@ export const CometCard = ({
   children: React.ReactNode;
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia) {
+      const mq = window.matchMedia("(pointer: coarse)");
+      const frame = window.requestAnimationFrame(() =>
+        setIsCoarsePointer(mq.matches)
+      );
+      return () => window.cancelAnimationFrame(frame);
+    }
+  }, []);
+
+  const disableTilt = Boolean(prefersReducedMotion || isCoarsePointer);
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -84,10 +97,10 @@ export const CometCard = ({
     <div className={cn("perspective-distant transform-3d", className)}>
       <motion.div
         ref={ref}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
+        onMouseMove={disableTilt ? undefined : handleMouseMove}
+        onMouseLeave={disableTilt ? undefined : handleMouseLeave}
         style={
-          prefersReducedMotion
+          disableTilt
             ? {
                 boxShadow:
                   "rgba(0, 0, 0, 0.01) 0px 520px 146px 0px, rgba(0, 0, 0, 0.04) 0px 333px 133px 0px, rgba(0, 0, 0, 0.26) 0px 83px 83px 0px, rgba(0, 0, 0, 0.29) 0px 21px 46px 0px",
@@ -103,18 +116,18 @@ export const CometCard = ({
         }
         initial={{ scale: 1, z: 0 }}
         whileHover={
-          prefersReducedMotion
+          disableTilt
             ? undefined
             : {
-                scale: 1.05,
-                z: 50,
+                scale: 1.015,
+                z: 24,
                 transition: { duration: 0.2 },
               }
         }
         className="relative h-full rounded-2xl"
       >
         {children}
-        {!prefersReducedMotion && (
+        {!disableTilt && (
           <motion.div
             className="pointer-events-none absolute inset-0 z-50 h-full w-full rounded-[16px] mix-blend-overlay"
             style={{

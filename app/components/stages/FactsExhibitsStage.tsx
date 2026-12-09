@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { LandmarkCase, LearningMode } from "@/app/types/case";
+import { UI_COPY } from "@/app/lib/i18n";
+import type { LandmarkCase, LearningMode, SupportedLanguage } from "@/app/types/case";
 import { SourceStatusBadge, UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
 import {
   AlertTriangle,
@@ -18,6 +19,7 @@ import {
 
 interface FactsExhibitsStageProps {
   caseItem: LandmarkCase;
+  language?: SupportedLanguage;
   mode: LearningMode;
   plainEnglish: boolean;
   judgmentRevealed: boolean;
@@ -34,6 +36,7 @@ interface FactsExhibitsStageProps {
 
 export function FactsExhibitsStage({
   caseItem,
+  language = "en",
   mode,
   plainEnglish,
   judgmentRevealed,
@@ -55,16 +58,17 @@ export function FactsExhibitsStage({
     caseItem.exhibits.find((e) => e.id === selectedExhibitId) || caseItem.exhibits[0];
   const allFactsUnlocked = discoveredFacts.length >= caseItem.facts.length;
   const showPlain = mode === "learn" && plainEnglish;
+  const uiCopy = UI_COPY[language];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(239,234,224,0.14)] pb-5">
         <div>
           <span className="font-mono-citation text-[#C2A26D]">
-            Stage 01 · Facts &amp; Primary Legal Record
+            {uiCopy.factsStageEyebrow}
           </span>
           <h2 className="font-serif-display mt-1 text-2xl font-normal tracking-[-0.02em] text-[#EFEAE0] sm:text-3xl">
-            Explore Case Facts &amp; Primary Sources
+            {uiCopy.factsStageHeading}
           </h2>
         </div>
 
@@ -112,7 +116,7 @@ export function FactsExhibitsStage({
                 Optional Diagnostic Pre-Test
               </div>
               <p className="mt-0.5 text-xs text-[#9A9286]">
-                Take a 6-question baseline before studying to measure your constitutional learning gain afterward (+15 XP).
+                Take a 6-question baseline before studying to measure your constitutional learning gain afterward.
               </p>
             </div>
           </div>
@@ -153,10 +157,12 @@ export function FactsExhibitsStage({
       {/* Constitutional Background */}
       <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-4 sm:p-5">
         <div className="font-mono-citation text-[#C2A26D]">
-          {showPlain ? "Plain-English Context" : "Constitutional Context"}
+          {showPlain ? uiCopy.plainEnglishContext : uiCopy.constitutionalContext}
         </div>
         <p className="mt-2 text-sm leading-relaxed text-[#EFEAE0]/90">
-          {showPlain ? caseItem.plainEnglishBackground : caseItem.constitutionalBackground}
+          {showPlain && language === "en"
+            ? caseItem.plainEnglishBackground
+            : caseItem.constitutionalBackground}
         </p>
       </div>
 
@@ -164,7 +170,7 @@ export function FactsExhibitsStage({
         {/* Left: Tap-to-Inspect Case Facts (No passive XP farming) */}
         <div className="space-y-2.5 lg:col-span-5">
           <h3 className="font-mono-citation text-[#9A9286]">
-            1. Inspect Case Facts ({discoveredFacts.length}/{caseItem.facts.length})
+            {uiCopy.inspectCaseFacts} ({discoveredFacts.length}/{caseItem.facts.length})
           </h3>
           {caseItem.facts.map((fact, idx) => {
             const unlocked = discoveredFacts.includes(idx);
@@ -189,7 +195,7 @@ export function FactsExhibitsStage({
                     )}
                   </span>
                   <span className={unlocked ? "font-normal leading-relaxed" : "font-medium"}>
-                    {unlocked ? fact : `Inspect Case Fact #${idx + 1}`}
+                    {unlocked ? fact : `${uiCopy.inspectFactPrompt} #${idx + 1}`}
                   </span>
                 </div>
               </button>
@@ -202,10 +208,10 @@ export function FactsExhibitsStage({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(239,234,224,0.14)] pb-3">
             <h3 className="flex items-center gap-2 font-mono-citation text-[#EFEAE0]">
               <FileText className="h-3.5 w-3.5 text-[#C2A26D]" />
-              2. Primary Legal Exhibits ({caseItem.exhibits.length})
+              {uiCopy.primaryLegalExhibits} ({caseItem.exhibits.length})
             </h3>
             <span className="text-[11px] text-[#9A9286]">
-              Constitution, Statutes &amp; Supreme Court Record
+              {uiCopy.recordSubtitle}
             </span>
           </div>
 
@@ -238,10 +244,10 @@ export function FactsExhibitsStage({
               <div className="mt-4 rounded-[3px] border border-[rgba(194,162,109,0.35)] bg-[#1B1815] p-5 text-center">
                 <Lock className="mx-auto h-5 w-5 text-[#C2A26D]" />
                 <div className="mt-2 font-mono-citation text-[10px] text-[#C2A26D]">
-                  Post-Pronouncement Authority · Sealed Before Phase F
+                  {uiCopy.sealedPostTitle}
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#9A9286]">
-                  &ldquo;{selectedExhibit.title}&rdquo; summarizes post-judgment directions and developments, so it unlocks automatically after Open-Court Pronouncement (Phase F) to protect your unassisted prediction.
+                  &ldquo;{selectedExhibit.title}&rdquo; — {uiCopy.sealedPostBody}
                 </p>
               </div>
             ) : (
@@ -271,7 +277,7 @@ export function FactsExhibitsStage({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C2A26D] underline-offset-4 transition hover:text-[#EFEAE0] hover:underline"
                 >
-                  Open Primary Source <ExternalLink className="h-3.5 w-3.5" />
+                  {uiCopy.openPrimarySource} <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
 
@@ -279,7 +285,9 @@ export function FactsExhibitsStage({
                 {selectedExhibit.title}
               </h4>
               <p className="text-xs leading-relaxed text-[#9A9286]">
-                {showPlain ? selectedExhibit.plainEnglish : selectedExhibit.summary}
+                {showPlain && language === "en"
+                  ? selectedExhibit.plainEnglish
+                  : selectedExhibit.summary}
               </p>
 
               <blockquote className="border-l-2 border-[#C2A26D] bg-[#12100E] px-4 py-3 font-serif-display text-base italic leading-relaxed text-[#EFEAE0]">
@@ -288,7 +296,7 @@ export function FactsExhibitsStage({
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="text-[11px] text-[#9A9286]">
-                  <strong className="font-medium text-[#EFEAE0]">Source:</strong>{" "}
+                  <strong className="font-medium text-[#EFEAE0]">{uiCopy.sourcePrefix}</strong>{" "}
                   {selectedExhibit.sourceLabel} · {selectedExhibit.sourceLocator}
                 </span>
                 <button
@@ -302,11 +310,11 @@ export function FactsExhibitsStage({
                 >
                   {collectedExhibits.includes(selectedExhibit.id) ? (
                     <>
-                      <BookmarkCheck className="h-3.5 w-3.5" /> In Case File
+                      <BookmarkCheck className="h-3.5 w-3.5" /> {uiCopy.inCaseFile}
                     </>
                   ) : (
                     <>
-                      <BookmarkPlus className="h-3.5 w-3.5" /> Add to Case File
+                      <BookmarkPlus className="h-3.5 w-3.5" /> {uiCopy.addToCaseFile}
                     </>
                   )}
                 </button>
@@ -321,7 +329,7 @@ export function FactsExhibitsStage({
       <div className="rounded-[4px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-4 sm:p-5">
         <div className="flex items-center gap-2 font-mono-citation text-[#C2A26D]">
           <AlertTriangle className="h-3.5 w-3.5" />
-          Common Misconceptions to Watch For
+          {uiCopy.misconceptionsHeading}
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
           {caseItem.commonMisconceptions.map((item) => (
@@ -330,7 +338,7 @@ export function FactsExhibitsStage({
               className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#1B1815] p-3.5"
             >
               <div className="font-mono-citation text-[9px] text-[#e6b8af]">
-                Myth
+                {uiCopy.mythBadge}
               </div>
               <p className="mt-1 text-xs font-medium leading-snug text-[#EFEAE0]">
                 {item.myth}
@@ -339,14 +347,14 @@ export function FactsExhibitsStage({
                 {!judgmentRevealed && <Lock className="h-3 w-3 text-[#C2A26D]" />}
                 <span>
                   {judgmentRevealed
-                    ? "Constitutional Reality"
-                    : "Answer Unlocks at Pronouncement (Phase F)"}
+                    ? uiCopy.constitutionalReality
+                    : uiCopy.answerUnlocksPhaseF}
                 </span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[#9A9286]">
                 {judgmentRevealed
                   ? item.reality
-                  : "Form your own view before seeing the Court's resolution in Stage 4 / Phase F."}
+                  : uiCopy.formViewBeforeReveal}
               </p>
             </div>
           ))}
@@ -361,7 +369,7 @@ export function FactsExhibitsStage({
           className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {allFactsUnlocked
-            ? "Continue to Storyboard →"
+            ? uiCopy.continueToStoryboard
             : `Reveal all ${caseItem.facts.length} facts to continue (${discoveredFacts.length}/${caseItem.facts.length})`}
         </button>
       </div>

@@ -2,8 +2,9 @@
 
 import { useHearingStore } from "@/app/store/useHearingStore";
 import { SHOT_LIBRARY } from "@/data/courtroom/shots";
+import { UI_COPY } from "@/app/lib/i18n";
 import type { ProceedingSectionId } from "@/data/courtroom/proceedingTemplates";
-import type { JudgeMood } from "@/app/types/case";
+import type { JudgeMood, SupportedLanguage } from "@/app/types/case";
 import { ClerkCoachOverlay } from "./ClerkCoachOverlay";
 import {
   AlertTriangle,
@@ -57,6 +58,7 @@ const SECTION_SHORT: { id: ProceedingSectionId; label: string }[] = [
 ];
 
 interface HearingSessionBarProps {
+  language?: SupportedLanguage;
   hasEarnedSeal: boolean;
   clerkCoachOpen: boolean;
   onToggleClerkCoach: () => void;
@@ -65,12 +67,14 @@ interface HearingSessionBarProps {
 }
 
 export function HearingSessionBar({
+  language = "en",
   hasEarnedSeal,
   clerkCoachOpen,
   onToggleClerkCoach,
   onInterruptionDecision,
   onResetProceeding,
 }: HearingSessionBarProps) {
+  const uiCopy = UI_COPY[language];
   const proceedingPhases = useHearingStore((s) => s.proceedingPhases);
   const currentPhaseId = useHearingStore((s) => s.currentPhaseId);
   const activeRole = useHearingStore((s) => s.activeRole);
@@ -197,19 +201,19 @@ export function HearingSessionBar({
             }}
             className="inline-flex items-center gap-1 rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E] px-2.5 py-1 font-mono-citation text-[10px] text-[#9A9286] transition hover:text-[#EFEAE0]"
           >
-            <RotateCcw className="h-2.5 w-2.5" /> Reset A→G
+            <RotateCcw className="h-2.5 w-2.5" /> {uiCopy.resetProceedingBtn}
           </button>
         </div>
       </div>
 
       {/* Section A -> G Strip + Compressed Timer Note */}
       <div className="space-y-1.5">
-        <div className="grid grid-cols-7 gap-1">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-7 sm:gap-1 sm:overflow-visible sm:pb-0">
           {SECTION_SHORT.map((sec, idx) => {
             const active = sec.id === currentPhase.section;
             const passed = idx < activeSectionIdx;
             return (
-              <div key={sec.id} className="space-y-1">
+              <div key={sec.id} className="min-w-[88px] shrink-0 space-y-1 sm:min-w-0">
                 <div
                   className={`h-1.5 rounded-[1px] transition-colors ${
                     active
@@ -228,7 +232,7 @@ export function HearingSessionBar({
                       : "text-[#9A9286]/70"
                   }`}
                 >
-                  {sec.label}
+                  {uiCopy.sectionShortLabels[sec.id]}
                 </div>
               </div>
             );
@@ -236,10 +240,10 @@ export function HearingSessionBar({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#9A9286]">
           <span>
-            Mode: <strong className="text-[#EFEAE0]">{learningMode === "moot" ? "MOOT" : "LEARN"}</strong> · Side clocks are compressed versions of multi-day Supreme Court hearings.
+            {uiCopy.modePrefix} <strong className="text-[#EFEAE0]">{learningMode === "moot" ? "MOOT" : "LEARN"}</strong> · {uiCopy.compressedClocksNote}
           </span>
           <span className="font-mono-citation text-[9px] text-[#C2A26D]">
-            Full Procedural Sequence ({phaseIdx + 1}/{proceedingPhases.length})
+            {uiCopy.fullSequenceLabel} ({phaseIdx + 1}/{proceedingPhases.length})
           </span>
         </div>
       </div>
@@ -247,6 +251,7 @@ export function HearingSessionBar({
       {/* Clerk Coach Overlay (fades after first Seal, toggleable anytime) */}
       <ClerkCoachOverlay
         phase={currentPhase}
+        language={language}
         hasEarnedSeal={hasEarnedSeal}
         coachOpen={clerkCoachOpen}
         onToggleCoach={onToggleClerkCoach}
@@ -263,7 +268,7 @@ export function HearingSessionBar({
             {speakerLabel} · {activeSpeaker.replaceAll("_", " ")}
           </span>
           <span className="font-mono-citation text-[9px] text-[#9A9286]">
-            {currentPhase.sectionTitle}
+            {uiCopy.sectionShortLabels[currentPhase.section]}
           </span>
         </div>
         <p className="font-serif-display mt-1 text-lg font-normal leading-snug text-[#EFEAE0] sm:text-xl">
@@ -278,10 +283,10 @@ export function HearingSessionBar({
             <Hand className="mt-0.5 h-4 w-4 shrink-0 text-[#C2A26D]" />
             <div>
               <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                Mid-Argument Bench Interruption
+                {uiCopy.interruptionTitle}
               </div>
               <p className="mt-0.5 text-[#EFEAE0]/90">
-                A Justice has intervened during oral submissions. Pause immediately to maintain courtroom decorum before citing authority or replying.
+                {uiCopy.interruptionBody}
               </p>
             </div>
           </div>
@@ -291,14 +296,14 @@ export function HearingSessionBar({
               onClick={handleYield}
               className="inline-flex items-center gap-1.5 rounded-[3px] bg-[#EFEAE0] px-3 py-1.5 font-medium text-[#12100E] transition hover:bg-[#C2A26D]"
             >
-              <Scale className="h-3.5 w-3.5" /> Yield to Hon&apos;ble Bench
+              <Scale className="h-3.5 w-3.5" /> {uiCopy.yieldBenchBtn}
             </button>
             <button
               type="button"
               onClick={handlePushPast}
               className="rounded-[3px] border border-[#b55a4a]/50 bg-[#221513] px-3 py-1.5 text-[11px] text-[#e6b8af] transition hover:border-[#b55a4a]"
             >
-              Press Ahead Without Yielding
+              {uiCopy.pressAheadBtn}
             </button>
           </div>
         </div>

@@ -4,6 +4,12 @@ import { useState } from "react";
 import { useHearingStore } from "@/app/store/useHearingStore";
 import { gradeArgumentWithRubric } from "@/app/lib/rubricGrader";
 import {
+  CounselRetrospectivePanel,
+  IntervenersStatusPanel,
+  JudgeDraftComparisonPanel,
+  PhaseFOpinionsPanel,
+} from "./PhaseFPanels";
+import {
   DECORUM_CONVENTION_NOTE,
   scoreCourtroomDecorum,
 } from "@/app/lib/decorumScorer";
@@ -353,22 +359,6 @@ export function RolePlayStage({
     return true;
   })();
 
-  const sourcedOpinions = caseItem.proceeding.opinions.filter(
-    (op) =>
-      op.verificationStatus !== "TODO-verify" &&
-      !op.author.includes("TODO-verify") &&
-      !(op.voteLabel || "").includes("TODO-verify")
-  );
-  const opinionVoteLabels = {
-    allow: "Allow Petition / Challenge",
-    allow_in_part: "Allow in Part / Harmonize",
-    dismiss: "Dismiss Petition / Challenge",
-  } as const;
-  const totalChallengesCount = caseItem.authorityChallenges.length;
-  const correctAuthoritiesCount = Object.values(authorityPicks).filter(
-    (p) => p.isCorrect
-  ).length;
-  const pickedOralCount = Object.keys(authorityPicks).length;
   const benchReactionBadge =
     benchReactionScore >= 72
       ? {
@@ -835,19 +825,22 @@ export function RolePlayStage({
           </p>
 
           {currentPhaseId === "C2_MATTER_CALLED_APPEARANCES" && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {caseItem.proceeding.appearances.map((app, i) => (
-                <div
-                  key={i}
-                  className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-3.5 text-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-[#EFEAE0]">{app.partyLabel}</span>
-                    <SourceStatusBadge status={app.verificationStatus} />
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {caseItem.proceeding.appearances.map((app, i) => (
+                  <div
+                    key={i}
+                    className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-3.5 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-[#EFEAE0]">{app.partyLabel}</span>
+                      <SourceStatusBadge status={app.verificationStatus} />
+                    </div>
+                    <p className="mt-1 text-[#9A9286]">{app.counselSummary}</p>
                   </div>
-                  <p className="mt-1 text-[#9A9286]">{app.counselSummary}</p>
-                </div>
-              ))}
+                ))}
+              </div>
+              <IntervenersStatusPanel caseItem={caseItem} />
             </div>
           )}
         </div>
@@ -1123,8 +1116,16 @@ export function RolePlayStage({
 
           {currentPhaseId === "D4_PETITIONER_REJOINDER" && (
             <div className="space-y-3">
-              <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                D4 · Petitioner&apos;s Rejoinder (New Points Only)
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                  D4 · Petitioner&apos;s Rejoinder (New Points Only)
+                </div>
+                {!caseItem.proceeding.hasInterveners && (
+                  <SourceStatusBadge
+                    status={caseItem.proceeding.intervenersStatus || "TODO-verify"}
+                    customLabel="Interveners: Unverified"
+                  />
+                )}
               </div>
               <textarea
                 rows={3}
@@ -1301,61 +1302,7 @@ export function RolePlayStage({
           </p>
 
           {/* Bench Opinions (strictly sourced only; zero invented authorship or splits) */}
-          <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono-citation text-[10px] text-[#C2A26D]">
-                Bench Opinions &amp; Voting Record
-              </span>
-              <SourceStatusBadge
-                status={
-                  sourcedOpinions.length > 0
-                    ? sourcedOpinions[0].verificationStatus
-                    : "TODO-verify"
-                }
-                customLabel={
-                  sourcedOpinions.length > 0
-                    ? "Sourced Opinions"
-                    : "Authorship / Split TODO-verify"
-                }
-              />
-            </div>
-
-            {sourcedOpinions.length > 0 ? (
-              <div className="mt-3 space-y-2.5">
-                {sourcedOpinions.map((op) => (
-                  <div
-                    key={op.id}
-                    className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium text-[#EFEAE0]">
-                        {op.author} · {op.stance.toUpperCase()}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {op.voteLabel && (
-                          <span className="font-mono-citation text-[10px] text-[#C2A26D]">
-                            {op.voteLabel}
-                          </span>
-                        )}
-                        <SourceStatusBadge status={op.verificationStatus} />
-                      </div>
-                    </div>
-                    <p className="mt-1.5 text-[#9A9286]">{op.summary}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-2.5 space-y-2 text-xs">
-                <div className="rounded-[3px] border border-[#C2A26D]/45 bg-[#12100E] p-3 text-[#C2A26D]">
-                  <strong>Individual opinions not yet verified:</strong> Judge-by-judge authorship, concurring/dissenting splits, and exact signatories for {caseItem.shortTitle} carry <span className="font-mono-citation">TODO-verify</span> and remain omitted rather than invented.
-                </div>
-                <div className="text-[#9A9286]">
-                  <strong className="text-[#EFEAE0]">Sourced Core Holding Summary:</strong>{" "}
-                  {caseItem.judgment.reasoning}
-                </div>
-              </div>
-            )}
-          </div>
+          <PhaseFOpinionsPanel caseItem={caseItem} />
 
           {/* Prediction Calibration + Court Holdings */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1432,164 +1379,22 @@ export function RolePlayStage({
 
           {/* Role-Specific Qualitative Comparison */}
           {isCounsel ? (
-            <div className="space-y-4 rounded-[3px] border border-[rgba(194,162,109,0.4)] bg-[#1B1815] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="font-mono-citation text-[10px] text-[#C2A26D]">
-                    Counsel Retrospective (Qualitative Only)
-                  </span>
-                  <h4 className="font-serif-display text-lg text-[#EFEAE0]">
-                    How Your Argument Would Have Fared Before the Bench
-                  </h4>
-                </div>
-                <span className="font-mono-citation text-[9.5px] text-[#9A9286]">
-                  No outcome prediction · Compares against Court holdings
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
-                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                    1. Written IRAC Coverage
-                  </div>
-                  <p className="mt-1.5 text-[#EFEAE0]">
-                    {rubricGrade
-                      ? `${rubricGrade.score}/${rubricGrade.maxScore} criteria addressed (${rubricGrade.items.filter((c) => c.hit).map((c) => c.label).join(", ") || "none yet"}).`
-                      : "No B2 rubric grade recorded."}
-                  </p>
-                  {rubricGrade &&
-                    rubricGrade.items.some((c) => !c.hit) && (
-                      <p className="mt-1 text-[11px] text-[#d98475]">
-                        Gaps to shore up:{" "}
-                        {rubricGrade.items
-                          .filter((c) => !c.hit)
-                          .map((c) => c.label)
-                          .join(", ")}
-                        .
-                      </p>
-                    )}
-                </div>
-
-                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
-                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                    2. Authorities vs. Holding Sources
-                  </div>
-                  <p className="mt-1.5 text-[#EFEAE0]">
-                    {pickedOralCount > 0
-                      ? `${correctAuthoritiesCount} of ${pickedOralCount} cited authorities aligned cleanly with the controlling Constitutional provisions (${totalChallengesCount} total prompts).`
-                      : "No D2 authority card cited."}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#9A9286]">
-                    Controlling anchors cited in judgment:{" "}
-                    {(caseItem.judgment.holdingSources || [])
-                      .map((hs) => {
-                        const ex = caseItem.exhibits.find((e) => e.id === hs.exhibitId);
-                        return ex ? ex.title : hs.exhibitId;
-                      })
-                      .join(" · ") || "See primary record exhibits"}
-                    .
-                  </p>
-                </div>
-
-                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
-                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                    3. Oral Answers &amp; Decorum
-                  </div>
-                  <p className="mt-1.5 text-[#EFEAE0]">
-                    {decorumResult
-                      ? `Decorum ${decorumResult.score}/${decorumResult.maxScore}: ${
-                          decorumResult.didNotInterruptBench
-                            ? "yielded cleanly to Bench interruption"
-                            : "pressed ahead over Bench interruption (-1)"
-                        }, ${
-                          decorumResult.withinTimeLimit
-                            ? "stayed within compressed side clock"
-                            : "exceeded compressed side clock"
-                        }.`
-                      : "No oral decorum score captured yet."}
-                  </p>
-                  {roleAnswerIndex !== null && (
-                    <p className="mt-1 text-[11px] text-[#9A9286]">
-                      Oral exchange:{" "}
-                      {roleAnswerIndex === activeRole.correctIndex
-                        ? "Adopted by the Bench's analytical line."
-                        : "Distinguished or questioned sharply by the Bench."}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <label className="block">
-                <span className="font-mono-citation text-[10px] text-[#C2A26D]">
-                  What I Would Argue Differently (Saved Reflection)
-                </span>
-                <textarea
-                  rows={3}
-                  value={postRevealReflection}
-                  onChange={(e) => onSavePostRevealReflection(e.target.value)}
-                  placeholder="Now that the ruling and holdingSources have unsealed, note how you would refine your authority order, counter-argument, or oral reply..."
-                  className="mt-1.5 w-full rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E] p-3 text-xs text-[#EFEAE0] outline-none focus:border-[#C2A26D]"
-                />
-              </label>
-            </div>
+            <CounselRetrospectivePanel
+              caseItem={caseItem}
+              rubricGrade={rubricGrade}
+              authorityPicks={authorityPicks}
+              decorumResult={decorumResult}
+              roleAnswerIndex={roleAnswerIndex}
+              activeRole={activeRole}
+              postRevealReflection={postRevealReflection}
+              onSavePostRevealReflection={onSavePostRevealReflection}
+            />
           ) : (
-            <div className="space-y-4 rounded-[3px] border border-[rgba(194,162,109,0.4)] bg-[#1B1815] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="font-mono-citation text-[10px] text-[#C2A26D]">
-                    Judicial Chambers Comparison
-                  </span>
-                  <h4 className="font-serif-display text-lg text-[#EFEAE0]">
-                    Your Draft Opinion vs. the Bench
-                  </h4>
-                </div>
-                <span className="font-mono-citation text-[9.5px] text-[#84b891]">
-                  Co-judge records unlocked strictly at Phase F
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
-                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                    Your Pre-Reveal Vote &amp; Draft
-                  </div>
-                  <p className="mt-1.5 font-medium text-[#EFEAE0]">
-                    Vote: {judgeVote ? opinionVoteLabels[judgeVote] : "Not recorded"}
-                  </p>
-                  <p className="mt-1.5 whitespace-pre-wrap text-[#9A9286]">
-                    {judgeOpinionDraft || "No draft opinion saved."}
-                  </p>
-                </div>
-
-                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
-                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                    Co-Judges&apos; Actual Votes &amp; Sourced Holdings
-                  </div>
-                  {sourcedOpinions.length > 0 ? (
-                    <ul className="mt-1.5 space-y-1 text-[#EFEAE0]">
-                      {sourcedOpinions.map((op) => (
-                        <li key={op.id}>
-                          • <strong>{op.author}</strong> ({op.stance}):{" "}
-                          {op.voteLabel || op.summary}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="mt-1.5 space-y-1.5 text-[#9A9286]">
-                      <p className="text-[#C2A26D]">
-                        Co-judge individual votes &amp; separate opinions remain{" "}
-                        <span className="font-mono-citation">TODO-verify</span>{" "}
-                        pending primary judgment verification.
-                      </p>
-                      <p className="text-[#EFEAE0]">
-                        <strong className="text-[#C2A26D]">Compare against Court holdings:</strong>{" "}
-                        {caseItem.judgment.holdings.join(" · ")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            <JudgeDraftComparisonPanel
+              caseItem={caseItem}
+              judgeVote={judgeVote}
+              judgeOpinionDraft={judgeOpinionDraft}
+            />
           )}
 
           <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#1B1815] px-3.5 py-2.5 text-[11px] text-[#9A9286]">

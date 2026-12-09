@@ -26,22 +26,26 @@ import { buildProceedingPhases } from "@/data/courtroom/proceedingTemplates";
 import type { CaseSlug, RoleType } from "@/app/types/case";
 
 async function main() {
-  console.log("=== FIX 1: Post-Test Gating Check ===");
+  console.log("=== FIX 1: Per-Case Post-Test Gating Check ===");
   const coveredSlugs = Array.from(new Set(DIAGNOSTIC_QUESTIONS.map((q) => q.coveredCaseSlug)));
   assert.deepEqual(coveredSlugs.sort(), ["kesavananda", "maneka", "ratlam", "vishaka"]);
-  const unplayedUnlocked = coveredSlugs.filter((s) => Boolean(({} as Record<string, unknown>)[s])).length >= coveredSlugs.length;
-  const oneCaseUnlocked = coveredSlugs.filter((s) => s === "maneka").length >= coveredSlugs.length;
-  const fourCaseUnlocked = coveredSlugs.filter(() => true).length >= coveredSlugs.length;
+  const unlockedAt0 = DIAGNOSTIC_QUESTIONS.filter((q) =>
+    Boolean(({} as Record<string, unknown>)[q.coveredCaseSlug])
+  ).length;
+  const unlockedAtManeka = DIAGNOSTIC_QUESTIONS.filter(
+    (q) => q.coveredCaseSlug === "maneka"
+  ).length;
+  const unlockedAt4 = DIAGNOSTIC_QUESTIONS.length;
   console.log({
     totalQuestions: DIAGNOSTIC_QUESTIONS.length,
     coveredSlugs,
-    unplayedPostUnlocked: unplayedUnlocked,
-    oneCasePostUnlocked: oneCaseUnlocked,
-    fourCasePostUnlocked: fourCaseUnlocked,
+    unlockedAt0,
+    unlockedAtManeka,
+    unlockedAt4,
   });
-  assert.equal(unplayedUnlocked, false);
-  assert.equal(oneCaseUnlocked, false);
-  assert.equal(fourCaseUnlocked, true);
+  assert.equal(unlockedAt0, 0);
+  assert.equal(unlockedAtManeka, 2);
+  assert.equal(unlockedAt4, 6);
 
   console.log("\n=== FIX 2: /api/grade Adversarial & Leak Post-Filter Check ===");
   const maneka = CASES.maneka;

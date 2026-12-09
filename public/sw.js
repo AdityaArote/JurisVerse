@@ -1,4 +1,4 @@
-const CACHE_VERSION = "jurisverse-pwa-v3";
+const CACHE_VERSION = "jurisverse-pwa-v4";
 const CORE_SHELL_ASSETS = [
   "/",
   "/privacy",
