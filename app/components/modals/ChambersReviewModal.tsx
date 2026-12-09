@@ -5,6 +5,8 @@ import { CASES } from "@/app/data/cases";
 import { gradeArgumentWithRubric } from "@/app/lib/rubricGrader";
 import type {
   AssessmentQuestion,
+  CaseCompletionRecord,
+  CaseSlug,
   ConfidenceLevel,
   ReviewCardItem,
 } from "@/app/types/case";
@@ -21,6 +23,7 @@ interface ChambersReviewModalProps {
   open: boolean;
   onClose: () => void;
   reviewQueue: ReviewCardItem[];
+  completedCases?: Partial<Record<CaseSlug, CaseCompletionRecord>>;
   reviewStreak: number;
   onRecordReview: (
     cardId: string,
@@ -41,6 +44,7 @@ export function ChambersReviewModal({
   open,
   onClose,
   reviewQueue,
+  completedCases,
   reviewStreak,
   onRecordReview,
 }: ChambersReviewModalProps) {
@@ -63,7 +67,10 @@ export function ChambersReviewModal({
   }, [open]);
 
   const dueCards = useMemo(() => {
-    const sorted = [...reviewQueue].sort((a, b) => {
+    const unlockedQueue = completedCases
+      ? reviewQueue.filter((c) => Boolean(completedCases[c.caseSlug]))
+      : reviewQueue;
+    const sorted = [...unlockedQueue].sort((a, b) => {
       // Prioritize flagged misconceptions and due dates
       if (a.misconceptionFlagged !== b.misconceptionFlagged) {
         return a.misconceptionFlagged ? -1 : 1;
@@ -73,7 +80,7 @@ export function ChambersReviewModal({
     const due = nowMs > 0 ? sorted.filter((c) => new Date(c.nextReviewAt).getTime() <= nowMs) : sorted;
     // If fewer than 5 strictly due, still surface upcoming cards for practice if queue has items
     return (due.length > 0 ? due : sorted).slice(0, 5);
-  }, [nowMs, reviewQueue]);
+  }, [completedCases, nowMs, reviewQueue]);
 
   if (!open) return null;
 

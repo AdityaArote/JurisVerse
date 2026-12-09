@@ -25,7 +25,7 @@ async function tryLlmGrade(
     return null;
   }
 
-  const systemInstruction = `You are a strict Indian Constitutional Law moot-court assessor. Grade the student's submission on 4 criteria: issue, rule, application, counter. Return ONLY valid JSON matching: { "items": [{ "id": "issue"|"rule"|"application"|"counter", "hit": boolean, "feedback": string }], "summary": string }. Be concise (1 sentence per item).`;
+  const systemInstruction = `You are a strict Indian Constitutional Law moot-court assessor. Grade the student's submission on 4 structural IRAC criteria: issue, rule, application, counter. Return ONLY valid JSON matching: { "items": [{ "id": "issue"|"rule"|"application"|"counter", "hit": boolean, "feedback": string }], "summary": string }. Be concise (1 sentence per item). IMPORTANT: Never reveal Supreme Court holdings, outcomes, or model answers; comment only on whether the submission structurally states its Issue, Rule, Application, and Counter.`;
 
   const userPrompt = `Case: ${caseName}\nRole: ${role}\nPrompt: ${prompt}\nRubric criteria:\n${rubric
     .map((r) => `- ${r.id} (${r.label}): ${r.promptHint}`)

@@ -8,7 +8,7 @@ import { useNarration } from "@/app/hooks/useNarration";
 import { useHearingStore } from "@/app/store/useHearingStore";
 import { HEARING_STATE_SPECS } from "@/data/courtroom/hearingStates";
 import { TopHud } from "./TopHud";
-import { UnverifiedBadge } from "./ui/UnverifiedBadge";
+import { SourceStatusBadge } from "./ui/UnverifiedBadge";
 import { CourtroomViewport } from "./courtroom/CourtroomViewport";
 import { HearingSessionBar } from "./hearing/HearingSessionBar";
 import { FactsExhibitsStage } from "./stages/FactsExhibitsStage";
@@ -60,6 +60,8 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
 
   const initHearingCase = useHearingStore((s) => s.initHearingCase);
   const setHearingMode = useHearingStore((s) => s.setLearningMode);
+  const setHearingActiveRole = useHearingStore((s) => s.setActiveRole);
+  const resetProceeding = useHearingStore((s) => s.resetProceeding);
   const hearingState = useHearingStore((s) => s.hearingState);
   const activeShotId = useHearingStore((s) => s.activeShotId);
   const autoMode = useHearingStore((s) => s.autoMode);
@@ -105,6 +107,18 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
   }, [setFreeLook]);
 
   const progress = store.getCaseProgress(caseItem.slug);
+  const resolvedRole = progress.prediction?.roleAtPredict || progress.selectedRole || "petitioner";
+  const hasEarnedSeal =
+    store.profile.badges.length > 0 ||
+    Object.values(store.profile.completedCases).some((c) => Boolean(c?.masteryAchieved));
+  const clerkCoachOpen =
+    store.profile.clerkCoachEnabled !== undefined
+      ? store.profile.clerkCoachEnabled
+      : !hasEarnedSeal;
+
+  useEffect(() => {
+    setHearingActiveRole(resolvedRole);
+  }, [resolvedRole, setHearingActiveRole]);
 
   const handlePresetFocus = (nextPreset: CameraPreset) => {
     setCameraPreset(nextPreset);
@@ -172,8 +186,9 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
                 {caseItem.citation} · {caseItem.benchSize} · {caseItem.articles}
               </span>
               {caseItem.proceeding.todoVerify.length > 0 && (
-                <UnverifiedBadge
-                  label="Proceeding Metadata Unverified"
+                <SourceStatusBadge
+                  status={caseItem.proceeding.benchComposition.verificationStatus}
+                  customLabel="Bench & Docket Unverified"
                   title={caseItem.proceeding.todoVerify.join(" | ")}
                 />
               )}
@@ -276,19 +291,13 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           />
         </div>
 
-        {/* Directed Hearing Controller (Synced with Stage 4 Argue & Authority Cards) */}
+        {/* Directed Proceeding Controller (Synced with Stages A -> G) */}
         <HearingSessionBar
-          onPickAuthority={(chId, cardId, isCorrect) =>
-            store.recordAuthorityPick(caseItem.slug, chId, cardId, isCorrect)
-          }
-          onSyncWritten={(txt) =>
-            store.setWrittenArgument(
-              caseItem.slug,
-              progress.writtenArgument ? `${progress.writtenArgument}\n${txt}` : txt
-            )
-          }
-          onAttemptJudgmentReveal={(persuasion) =>
-            store.attemptJudgmentReveal(caseItem.slug, persuasion)
+          hasEarnedSeal={hasEarnedSeal}
+          clerkCoachOpen={clerkCoachOpen}
+          onToggleClerkCoach={() => store.toggleClerkCoach(!clerkCoachOpen)}
+          onInterruptionDecision={(yielded) =>
+            store.recordInterruptionChoice(caseItem.slug, yielded)
           }
         />
 
@@ -364,13 +373,29 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               authorityPicks={progress.authorityPicks}
               writtenArgument={progress.writtenArgument}
               rubricGrade={progress.rubricGrade}
-              onSelectRole={(role) => store.selectRole(caseItem.slug, role)}
+              decorumResult={progress.decorumResult}
+              framedIssues={progress.framedIssues}
+              compiledAuthorityIds={progress.compiledAuthorityIds}
+              interruptionYielded={progress.interruptionYielded}
+              oralSubmissions={progress.oralSubmissions}
+              judgeOpinionDraft={progress.judgeOpinionDraft}
+              judgeVote={progress.judgeVote}
+              benchConferred={progress.benchConferred}
               onAnswerRole={(optIdx, ok) => store.answerRoleQuestion(caseItem.slug, optIdx, ok)}
               onPickAuthority={(chId, cardId, ok) =>
                 store.recordAuthorityPick(caseItem.slug, chId, cardId, ok)
               }
               onWriteArgument={(txt) => store.setWrittenArgument(caseItem.slug, txt)}
               onSaveRubricGrade={(res) => store.saveRubricGrade(caseItem.slug, res)}
+              onSaveFramedIssues={(issues) => store.saveFramedIssues(caseItem.slug, issues)}
+              onSaveCompiledAuthorities={(ids) => store.saveCompiledAuthorities(caseItem.slug, ids)}
+              onSaveOralTurnSubmission={(pId, txt) =>
+                store.saveOralTurnSubmission(caseItem.slug, pId, txt)
+              }
+              onSaveDecorumResult={(res) => store.saveDecorumResult(caseItem.slug, res)}
+              onSaveJudgeVoteAndDraft={(vote, draft) =>
+                store.saveJudgeVoteAndDraft(caseItem.slug, vote, draft)
+              }
               onAttemptReveal={() => store.attemptJudgmentReveal(caseItem.slug)}
               onFocusCamera={handlePresetFocus}
               onBackToPredict={() => switchStage("arguments")}
@@ -401,6 +426,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               onOpenPostTest={() => setDiagnosticKind("post")}
               onReplayCase={() => {
                 store.resetCaseProgress(caseItem.slug);
+                resetProceeding();
                 initHearingCase(caseItem.slug, "podium_pov");
                 switchStage("facts");
               }}
@@ -438,6 +464,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
         reviewQueue={store.profile.reviewQueue}
+        completedCases={store.profile.completedCases}
         reviewStreak={store.profile.reviewStreak}
         onRecordReview={store.recordReviewAnswer}
       />
@@ -470,7 +497,9 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
             <DoctrineMap
               masteredConcepts={store.profile.masteredConcepts}
               completedCases={store.profile.completedCases}
+              unsealedSlugs={progress.judgmentRevealed ? [caseItem.slug] : []}
               initialScope={caseItem.slug}
+              lockScope
               sealRulingDetails={!progress.judgmentRevealed}
             />
           </div>

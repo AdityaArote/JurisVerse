@@ -57,25 +57,25 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: "procedure-established-by-law",
     term: "Procedure Established by Law",
-    plainEnglish: "A government rule taking away liberty must itself be fair, not just written down.",
+    plainEnglish: "The constitutional test governing how law may restrict life or personal liberty under Article 21.",
     legalMeaning:
-      "Phrase in Article 21; narrowed in A.K. Gopalan (1950) to any enacted statute, then transformed in Maneka Gandhi (1978) to require fair, just, and reasonable procedure.",
+      "Constitutional phrase in Article 21: traditionally contrasted formal enactment of any statute (as applied in 1950) against substantive fairness, non-arbitrariness, and reasonableness.",
     relatedConcepts: ["art21", "procedural_fairness"],
   },
   {
     id: "golden-triangle",
     term: "Golden Triangle (Arts. 14, 19, 21)",
-    plainEnglish: "Equality, freedom, and liberty work as one interlocking shield.",
+    plainEnglish: "Reading equality, personal freedoms, and liberty as one connected test rather than separate boxes.",
     legalMeaning:
-      "Maneka Gandhi doctrine holding that a law depriving liberty under Article 21 must simultaneously satisfy Article 14 (non-arbitrariness) and Article 19 (reasonableness).",
+      "Constitutional interpretive approach under which a law restricting personal liberty (Art. 21) may also be tested against non-arbitrariness (Art. 14) and reasonable restrictions (Art. 19).",
     relatedConcepts: ["art14", "art19", "art21"],
   },
   {
     id: "basic-structure",
     term: "Basic Structure Doctrine",
-    plainEnglish: "Parliament can amend the Constitution, but cannot destroy its core identity.",
+    plainEnglish: "The constitutional theory that amendment power cannot destroy foundational features like democracy or judicial review.",
     legalMeaning:
-      "Established in Kesavananda Bharati (1973): implied limits in Article 368 protect democracy, secularism, federalism, and judicial review from destructive amendment.",
+      "Implied constitutional limitation doctrine asking whether Article 368 permits Parliament to amend all provisions without damaging core identity (democracy, secularism, federalism, judicial review).",
     relatedConcepts: ["basic_structure", "judicial_review"],
   },
   {
@@ -99,15 +99,15 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: "Article 141 Binding Law",
     plainEnglish: "Supreme Court rulings apply like law across all of India.",
     legalMeaning:
-      "Declares that the law declared by the Supreme Court is binding on all courts within the territory of India; used in Vishaka to fill a statutory gap.",
+      "Declares that law declared by the Supreme Court is binding on all courts within the territory of India.",
     relatedConcepts: ["legislative_vacuum", "judicial_review"],
   },
   {
     id: "cedaw",
     term: "CEDAW & International Norms",
-    plainEnglish: "Global women's rights treaty used to interpret Indian Fundamental Rights.",
+    plainEnglish: "Global women's rights treaty used in constitutional equality interpretation.",
     legalMeaning:
-      "Convention on the Elimination of All Forms of Discrimination Against Women; read harmoniously with Articles 14, 15, 19(1)(g), and 21 in Vishaka (1997).",
+      "Convention on the Elimination of All Forms of Discrimination Against Women; international framework raising questions about reading treaty obligations alongside Articles 14, 15, 19(1)(g), and 21.",
     relatedConcepts: ["gender_equality", "legislative_vacuum"],
   },
   {

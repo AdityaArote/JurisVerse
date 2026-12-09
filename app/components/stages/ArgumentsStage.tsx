@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
+import { SourceStatusBadge, UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
 import type {
   CameraPreset,
   ConfidenceLevel,
@@ -304,9 +304,24 @@ export function ArgumentsStage({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span>{caseItem.proceeding.benchComposition.constitutionalProvision}</span>
-              {caseItem.proceeding.benchComposition.verificationStatus === "TODO-verify" && (
-                <UnverifiedBadge label="Bench Roster Unverified" />
-              )}
+              <SourceStatusBadge status={caseItem.proceeding.benchComposition.verificationStatus} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="text-[#9A9286]">
+                Proceeding Record Status:
+              </span>
+              <SourceStatusBadge
+                status={
+                  caseItem.proceeding.recordStatus === "stub"
+                    ? "TODO-verify"
+                    : "widely-reported-citation-pending"
+                }
+                customLabel={
+                  caseItem.proceeding.recordStatus === "stub"
+                    ? "Procedural Stub · TODO-verify"
+                    : "Summary Record · Pinpoint Citations Pending"
+                }
+              />
             </div>
             {caseItem.proceeding.appearances.length > 0 && (
               <div className="grid grid-cols-1 gap-2 border-t border-[rgba(239,234,224,0.1)] pt-2 sm:grid-cols-2">
@@ -314,7 +329,7 @@ export function ArgumentsStage({
                   <div key={idx} className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#EFEAE0]">
                       <span>{appRec.partyLabel}</span>
-                      {appRec.verificationStatus === "TODO-verify" && <UnverifiedBadge />}
+                      <SourceStatusBadge status={appRec.verificationStatus} />
                     </div>
                     <p className="text-[11px] text-[#9A9286]">{appRec.counselSummary}</p>
                   </div>

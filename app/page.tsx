@@ -47,30 +47,30 @@ interface CaseEditorialCopy {
 const CASE_EDITORIAL: Record<CaseSlug, CaseEditorialCopy> = {
   maneka: {
     heroEyebrow: "SEVEN-JUDGE CONSTITUTION BENCH · 1978",
-    heroTagline: "The case that made fairness a condition of liberty.",
+    heroTagline: "When a citizen’s passport was impounded without notice or reasons.",
     cardTag: "ARTICLES 14, 19 & 21",
-    hook: "Her passport was impounded without a hearing. The Court held that any law touching liberty must follow a procedure that is just, fair and reasonable.",
+    hook: "Her passport was impounded under Section 10(3)(c) with no prior notice or reasons. Seven Judges convene to weigh whether statutory procedure alone satisfies personal liberty.",
     beforeBench: "Can the State take away liberty by any procedure it chooses?",
   },
   kesavananda: {
     heroEyebrow: "THIRTEEN-JUDGE CONSTITUTION BENCH · 1973",
-    heroTagline: "The ruling that placed the Constitution’s core beyond amendment.",
-    cardTag: "ARTICLE 368 & BASIC STRUCTURE",
-    hook: "Parliament claimed power to amend anything. The Court drew a line: the Constitution can be amended, but its basic structure cannot be destroyed.",
+    heroTagline: "The historic clash over limits to Article 368 amending power.",
+    cardTag: "ARTICLE 368 · AMENDING POWER",
+    hook: "Parliament asserted unlimited authority under Article 368 after the 24th, 25th, and 29th Amendments. Thirteen Judges sit for 68 days to test whether amending power knows any bounds.",
     beforeBench: "Is there anything Parliament cannot amend?",
   },
   ratlam: {
-    heroEyebrow: "TWO-JUDGE SUPREME COURT BENCH · 1980",
-    heroTagline: "The judgment that made civic dignity a non-negotiable public duty.",
-    cardTag: "SEC. 133 CrPC / 152 BNSS & ART. 21",
-    hook: "A town left its drains open and blamed an empty treasury. The Court held that a public duty cannot be excused for want of funds.",
-    beforeBench: "Can a municipality plead poverty to escape its duty?",
+    heroEyebrow: "SUPREME COURT BENCH · 1980",
+    heroTagline: "Municipal treasury limits tested against urgent public sanitation.",
+    cardTag: "SEC. 133 CrPC & PUBLIC DUTY",
+    hook: "A town left its drains open beside homes and pleaded an empty treasury against a Magistrate’s Section 133 CrPC order. Step up to the podium to argue civic duty vs. fiscal limits.",
+    beforeBench: "Can a municipality plead poverty to escape its statutory duty?",
   },
   vishaka: {
-    heroEyebrow: "THREE-JUDGE SUPREME COURT BENCH · 1997",
-    heroTagline: "The precedent that enforced equality directly when Parliament stayed silent.",
+    heroEyebrow: "ARTICLE 32 PIL BENCH · 1997",
+    heroTagline: "Testing workplace equality when Parliament has not yet legislated.",
     cardTag: "ARTICLES 14, 15, 19(1)(g) & 21",
-    hook: "With no law against workplace sexual harassment, the Court wrote binding guidelines itself, grounded in equality and dignity.",
+    hook: "With no dedicated domestic law against workplace sexual harassment in 1997, women’s collectives seek direct Article 32 enforcement invoking Fundamental Rights and CEDAW.",
     beforeBench: "When the legislature is silent, can the Court act?",
   },
 };
@@ -572,6 +572,11 @@ export default function Home() {
         <DoctrineMap
           masteredConcepts={store.profile.masteredConcepts}
           completedCases={store.profile.completedCases}
+          unsealedSlugs={CASE_LIST.filter(
+            (c) =>
+              Boolean(store.profile.completedCases[c.slug]) ||
+              Boolean(store.profile.caseProgress[c.slug]?.judgmentRevealed)
+          ).map((c) => c.slug)}
         />
       </section>
 
@@ -729,6 +734,7 @@ export default function Home() {
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
         reviewQueue={store.profile.reviewQueue}
+        completedCases={store.profile.completedCases}
         reviewStreak={store.profile.reviewStreak}
         onRecordReview={store.recordReviewAnswer}
       />

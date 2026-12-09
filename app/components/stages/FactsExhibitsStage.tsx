@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LandmarkCase, LearningMode } from "@/app/types/case";
-import { UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
+import { SourceStatusBadge, UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
 import {
   AlertTriangle,
   BookOpen,
@@ -257,12 +257,15 @@ export function FactsExhibitsStage({
                   >
                     {selectedExhibit.classification}
                   </span>
-                  {selectedExhibit.sourceUrl.endsWith("main.sci.gov.in/") && (
-                    <UnverifiedBadge
-                      label="Pinpoint Locator Unverified"
-                      title="Generic Supreme Court portal link — pinpoint SCR/SCC paragraph locator TODO-verify"
-                    />
-                  )}
+                  <SourceStatusBadge
+                    status={
+                      selectedExhibit.sourceStatus ||
+                      (selectedExhibit.sourceUrl.endsWith("main.sci.gov.in/")
+                        ? "widely-reported-citation-pending"
+                        : "verified-primary")
+                    }
+                    title={`${selectedExhibit.sourceLabel} · ${selectedExhibit.sourceLocator}`}
+                  />
                 </div>
                 <a
                   href={selectedExhibit.sourceUrl}

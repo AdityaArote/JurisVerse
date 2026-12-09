@@ -8,6 +8,8 @@ import type {
   CaseSlug,
   ConceptTag,
   ConfidenceLevel,
+  DecorumScoreResult,
+  JudgeVoteChoice,
   LearningMode,
   LearningStage,
   ReviewCardItem,
@@ -68,6 +70,10 @@ export function emptyCaseProgress(): CaseSessionProgress {
     writtenArgument: "",
     rubricGrade: null,
     decorumResult: null,
+    framedIssues: [],
+    compiledAuthorityIds: [],
+    interruptionYielded: true,
+    oralSubmissions: {},
     judgeOpinionDraft: "",
     judgeVote: null,
     benchConferred: false,
@@ -123,10 +129,10 @@ function createDemoProfile(): StudentProfile {
         misconceptionFlagged: true,
       },
       {
-        id: "kesavananda::kb-q9",
-        caseSlug: "kesavananda",
-        questionId: "kb-q9",
-        conceptTags: ["basic_structure"],
+        id: "maneka::mg-q11",
+        caseSlug: "maneka",
+        questionId: "mg-q11",
+        conceptTags: ["art21", "procedural_fairness"],
         box: 1,
         nextReviewAt: new Date(Date.now() - 3600_000).toISOString(),
         timesWrong: 1,
@@ -170,7 +176,8 @@ function normalizeProfile(raw: Partial<StudentProfile> & { name?: string; email?
     institution: raw.institution || base.institution,
     isGuest: Boolean(raw.isGuest),
     preferredMode: raw.preferredMode === "moot" ? "moot" : "learn",
-    clerkCoachEnabled: raw.clerkCoachEnabled !== false,
+    clerkCoachEnabled:
+      typeof raw.clerkCoachEnabled === "boolean" ? raw.clerkCoachEnabled : undefined,
     xp: typeof raw.xp === "number" ? raw.xp : 0,
     badges: Array.isArray(raw.badges) ? raw.badges : [],
     masteredConcepts: Array.isArray(raw.masteredConcepts) ? raw.masteredConcepts : [],
@@ -503,11 +510,100 @@ export function useStudentStore() {
     [getCaseProgress, updateCaseProgress]
   );
 
+  const saveFramedIssues = useCallback(
+    (slug: CaseSlug, issues: string[]) => {
+      updateCaseProgress(slug, (c) => ({ ...c, framedIssues: issues }));
+    },
+    [updateCaseProgress]
+  );
+
+  const saveCompiledAuthorities = useCallback(
+    (slug: CaseSlug, exhibitIds: string[]) => {
+      updateCaseProgress(slug, (c) => ({ ...c, compiledAuthorityIds: exhibitIds }));
+    },
+    [updateCaseProgress]
+  );
+
+  const recordInterruptionChoice = useCallback(
+    (slug: CaseSlug, yielded: boolean) => {
+      updateCaseProgress(slug, (c) => ({ ...c, interruptionYielded: yielded }));
+    },
+    [updateCaseProgress]
+  );
+
+  const saveOralTurnSubmission = useCallback(
+    (slug: CaseSlug, phaseId: string, text: string) => {
+      updateCaseProgress(slug, (c) => ({
+        ...c,
+        oralSubmissions: { ...c.oralSubmissions, [phaseId]: text },
+      }));
+    },
+    [updateCaseProgress]
+  );
+
+  const saveDecorumResult = useCallback(
+    (slug: CaseSlug, decorumResult: DecorumScoreResult) => {
+      const current = getCaseProgress(slug);
+      const prevScore = current.decorumResult?.score ?? 0;
+      const gained = decorumResult.score >= 4 && prevScore < 4 ? 10 : 0;
+      updateCaseProgress(
+        slug,
+        (c) => ({ ...c, decorumResult }),
+        gained,
+        gained > 0 ? `Courtroom Decorum ${decorumResult.score}/5` : undefined
+      );
+    },
+    [getCaseProgress, updateCaseProgress]
+  );
+
+  const saveJudgeVoteAndDraft = useCallback(
+    (slug: CaseSlug, vote: JudgeVoteChoice, draft: string) => {
+      const current = getCaseProgress(slug);
+      const xpGain = !current.benchConferred && draft.trim().length >= 30 ? 25 : 0;
+      updateCaseProgress(
+        slug,
+        (c) => ({
+          ...c,
+          judgeVote: vote,
+          judgeOpinionDraft: draft,
+          benchConferred: true,
+          persuasionScore: Math.max(c.persuasionScore, 70),
+        }),
+        xpGain,
+        xpGain > 0 ? "Judicial Opinion & Vote Recorded" : undefined
+      );
+    },
+    [getCaseProgress, updateCaseProgress]
+  );
+
+  const toggleClerkCoach = useCallback(
+    (explicitNext?: boolean) => {
+      commitProfile((prev) => {
+        const hasSeal =
+          prev.badges.length > 0 ||
+          Object.values(prev.completedCases).some((c) => Boolean(c?.masteryAchieved));
+        const currentEffective =
+          typeof prev.clerkCoachEnabled === "boolean"
+            ? prev.clerkCoachEnabled
+            : !hasSeal;
+        return {
+          ...prev,
+          clerkCoachEnabled:
+            typeof explicitNext === "boolean" ? explicitNext : !currentEffective,
+        };
+      });
+    },
+    [commitProfile]
+  );
+
   const attemptJudgmentReveal = useCallback(
     (slug: CaseSlug, persuasionOverride?: number) => {
       const current = getCaseProgress(slug);
       const threshold = profile.preferredMode === "moot" ? 60 : 48;
-      const effectivePersuasion = persuasionOverride ?? current.persuasionScore;
+      const effectivePersuasion =
+        current.selectedRole === "judge" && current.benchConferred
+          ? Math.max(persuasionOverride ?? current.persuasionScore, threshold)
+          : persuasionOverride ?? current.persuasionScore;
 
       if (effectivePersuasion < threshold) {
         updateCaseProgress(slug, (c) => ({
@@ -962,6 +1058,13 @@ export function useStudentStore() {
     recordAuthorityPick,
     setWrittenArgument,
     saveRubricGrade,
+    saveFramedIssues,
+    saveCompiledAuthorities,
+    recordInterruptionChoice,
+    saveOralTurnSubmission,
+    saveDecorumResult,
+    saveJudgeVoteAndDraft,
+    toggleClerkCoach,
     attemptJudgmentReveal,
     initCaseAssessment,
     answerAssessmentQuestion,

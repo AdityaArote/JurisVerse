@@ -59,17 +59,18 @@ export const ratlamCase: LandmarkCase = {
   exhibits: [
     {
       id: "sec133",
-      title: "Section 133 CrPC → Section 152 BNSS (Public Nuisance)",
+      title: "Section 133 CrPC, 1973 (Public Nuisance)",
       classification: "Primary law",
       summary:
-        "Summary: Empowers an Executive Magistrate to pass conditional and final orders directing local bodies or persons to abate public nuisances.",
+        "Summary: Empowered an Executive Magistrate under the Code of Criminal Procedure, 1973 to pass conditional and final orders directing local bodies or persons to abate public nuisances.",
       plainEnglish:
-        "This criminal procedure rule lets a local Magistrate order authorities or owners to clean up dangerous public health nuisances.",
+        "This 1973 criminal procedure rule in force during the 1980 hearing let a local Magistrate order authorities or owners to clean up dangerous public health nuisances.",
       extract:
-        "Summary: Public nuisance harming community health empowers judicial intervention to compel statutory remediation (carried forward in Section 152 BNSS from July 2024).",
-      sourceLabel: "CrPC (1973) / BNSS (2023)",
-      sourceLocator: "Sec. 133 CrPC / Sec. 152 BNSS",
+        "Summary: Public nuisance harming community health empowered Magistrate intervention under Section 133 CrPC to compel statutory remediation (for current 2024+ practice, see Updated Law Note: Sec. 152 BNSS).",
+      sourceLabel: "Code of Criminal Procedure, 1973",
+      sourceLocator: "Sec. 133 CrPC (1973)",
       sourceUrl: "https://www.indiacode.nic.in/",
+      sourceStatus: "verified-primary",
     },
     {
       id: "municipal-act",
@@ -84,6 +85,7 @@ export const ratlamCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "AIR 1980 SC 1622",
       sourceUrl: "https://main.sci.gov.in/",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "ward12",
@@ -98,6 +100,7 @@ export const ratlamCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Factual Background",
       sourceUrl: "https://main.sci.gov.in/",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "art21-dignity",
@@ -112,6 +115,7 @@ export const ratlamCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Articles 21 & 47",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
+      sourceStatus: "verified-primary",
     },
     {
       id: "timebound-scheme",
@@ -126,6 +130,7 @@ export const ratlamCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Operative Directions",
       sourceUrl: "https://main.sci.gov.in/",
+      sourceStatus: "widely-reported-citation-pending",
       postPronouncementOnly: true,
     },
   ],
@@ -422,29 +427,29 @@ export const ratlamCase: LandmarkCase = {
     {
       id: "issue",
       label: "Issue Spotted",
-      promptHint: "State whether a municipality can plead lack of funds to avoid public sanitation duties.",
+      promptHint: "Frame whether a municipality can plead financial inability to set aside a Section 133 CrPC sanitation order.",
       keywords: ["municipality", "funds", "drains", "sanitation", "whether", "nuisance", "issue"],
       weight: 1,
     },
     {
       id: "rule",
       label: "Rule Stated",
-      promptHint: "Cite Section 133 CrPC (or Section 152 BNSS), mandatory municipal statutory duty, and Art. 21 dignity.",
-      keywords: ["133", "152", "bnss", "crpc", "21", "dignity", "mandatory", "statutory"],
+      promptHint: "Cite Section 133 CrPC (1973) in force in 1980, municipal statutory duty, and Article 21 human dignity.",
+      keywords: ["133", "crpc", "21", "dignity", "mandatory", "statutory", "article"],
       weight: 1,
     },
     {
       id: "application",
       label: "Applied to Facts",
-      promptHint: "Apply to Ward 12's open sewage/effluent and require a time-bound, low-cost phased plan.",
-      keywords: ["ward 12", "sewage", "time-bound", "phased", "low-cost", "poverty", "magistrate"],
+      promptHint: "Connect those statutory and constitutional provisions directly to Ward 12's sewage hazard and fiscal limits.",
+      keywords: ["ward 12", "sewage", "time-bound", "phased", "low-cost", "poverty", "magistrate", "drains"],
       weight: 1,
     },
     {
       id: "counter",
       label: "Counter Anticipated",
-      promptHint: "Address the municipality's fiscal limits / competing budget argument constructively.",
-      keywords: ["budget", "treasury", "however", "financial", "state aid", "feasible", "realistic"],
+      promptHint: "Anticipate the opposing argument on municipal treasury limits, feasibility, or judicial scope.",
+      keywords: ["budget", "treasury", "however", "financial", "state aid", "feasible", "realistic", "even if"],
       weight: 1,
     },
   ],
@@ -488,21 +493,20 @@ export const ratlamCase: LandmarkCase = {
     recordStatus: "stub",
     docketReference: "TODO-verify: Appeal / SLP docket number against AIR 1980 SC 1622 / (1980) 4 SCC 162",
     benchComposition: {
-      label: "2-Judge Bench (Justice V.R. Krishna Iyer + co-Judge TODO-verify)",
-      constitutionalProvision: "Appellate / Criminal Appeal jurisdiction (TODO-verify exact jurisdiction & rules)",
+      label: "Bench Composition (TODO-verify; 2-Judge Bench with Justice V.R. Krishna Iyer widely reported)",
+      constitutionalProvision: "Appellate Jurisdiction (Bench & exact statutory/rule basis TODO-verify)",
       justices: [
-        "Justice V.R. Krishna Iyer",
-        "TODO-verify: 2nd sitting Justice from (1980) 4 SCC 162",
+        "TODO-verify: Full Bench roster from (1980) 4 SCC 162 (Justice V.R. Krishna Iyer widely reported as opinion author)",
       ],
       verificationStatus: "TODO-verify",
-      verifyNote: "Stub record: verify exact docket, co-sitting Justice, lower court/High Court appeal chain, dates, and counsel from (1980) 4 SCC 162.",
+      verifyNote: "Stub record: verify exact docket, full Bench roster, High Court appeal chain, dates, and counsel from (1980) 4 SCC 162.",
     },
     preHearing: {
-      filingMode: "TODO-verify: SLP / Criminal Appeal filing details by Municipal Council, Ratlam",
+      filingMode: "TODO-verify: Appeal / SLP filing details by Municipal Council, Ratlam",
       aorAndScrutinyNote: "TODO-verify: Registry scrutiny and High Court judgment details.",
       listingAndNoticeNote: "TODO-verify: Special Leave / notice dates to Vardhichand & Respondents.",
       pleadingsExchangeNote: "TODO-verify: Appellant & Respondent written pleadings summary from report.",
-      benchConstitutionNote: "Stub: Heard by a 2-Judge Bench (not an Art. 145(3) Constitution Bench).",
+      benchConstitutionNote: "TODO-verify: Bench assignment in Cause List (exact quorum & roster TODO-verify).",
       todoVerifyItems: [
         "TODO-verify: Exact docket number, lower court & High Court procedural history, and Supreme Court hearing dates.",
         "TODO-verify: Cross-check Section 152 BNSS, 2023 wording against Gazette bare Act.",
@@ -512,8 +516,8 @@ export const ratlamCase: LandmarkCase = {
       synopsisTitle: "Ratlam Municipality — Stub Chronology (Pending Primary Report Verification)",
       listOfDatesSummary: [
         { dateLabel: "Pre-1980 (TODO-verify)", event: "SDM initiated Section 133 CrPC nuisance proceedings on residents' petition.", verificationStatus: "TODO-verify" },
-        { dateLabel: "1980 (TODO-verify dates)", event: "2-Judge Supreme Court Bench decided appeal.", verificationStatus: "TODO-verify" },
-        { dateLabel: "1 July 2024", event: "BNSS replaced CrPC (Sec. 133 CrPC → Sec. 152 BNSS — text parity TODO-verify).", verificationStatus: "TODO-verify" },
+        { dateLabel: "1980 (TODO-verify dates)", event: "Supreme Court Bench decided appeal.", verificationStatus: "TODO-verify" },
+        { dateLabel: "1 July 2024 (post-judgment update for Phase G)", event: "BNSS replaced CrPC (Sec. 133 CrPC → Sec. 152 BNSS — bare Act parity TODO-verify).", verificationStatus: "TODO-verify" },
       ],
       authoritiesCompilationIds: ["sec133", "municipal-act", "ward12", "art21-dignity"],
     },

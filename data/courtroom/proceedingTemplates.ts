@@ -65,6 +65,7 @@ export interface ProceedingPhaseSpec {
   timingSec: number | null;
   scoringCriteria: PhaseScoringCriterion[];
   optionalIntervenerStep?: boolean;
+  reusesStage1Source?: "facts" | "pre_judgment_exhibits";
 }
 
 export interface ProceedingTemplate {
@@ -117,10 +118,10 @@ function makeArt32CorePhases(opts: {
             "Note the originating filing served on the State/Respondent law officers before notice.",
         },
         judge: {
-          primaryActionLabel: "Inspect Originating Docket",
-          allowedActions: ["INSPECT_DOCKET", "ADVANCE_PHASE"],
+          primaryActionLabel: "Observe Originating Docket",
+          allowedActions: ["OBSERVE_PREHEARING", "ADVANCE_PHASE"],
           rolePrompt:
-            "Review jurisdiction invoked and threshold constitutional maintainability questions on the petition.",
+            "Bench observation only: review what petition/jurisdiction Counsel lodged at the Registry before the Court acts.",
         },
       },
       benchQuestionHooks: ["Does the petition disclose a triable constitutional or statutory question?"],
@@ -151,9 +152,9 @@ function makeArt32CorePhases(opts: {
           rolePrompt: "Verify numbered cause title and annexures compiled by Petitioner's AoR.",
         },
         judge: {
-          primaryActionLabel: "Confirm Registered Paperbook",
-          allowedActions: ["CHECK_REGISTRY", "ADVANCE_PHASE"],
-          rolePrompt: "Confirm paperbook scrutiny is complete prior to preliminary listing.",
+          primaryActionLabel: "Observe Registry Scrutiny",
+          allowedActions: ["OBSERVE_PREHEARING", "ADVANCE_PHASE"],
+          rolePrompt: "Bench observation: confirm formal Registry defect clearance prior to Cause List placement.",
         },
       },
       benchQuestionHooks: [],
@@ -183,9 +184,9 @@ function makeArt32CorePhases(opts: {
           rolePrompt: "Accept notice on behalf of the Respondent/Union and seek time for counter-affidavit.",
         },
         judge: {
-          primaryActionLabel: "Issue Notice on Petition",
-          allowedActions: ["NOTE_NOTICE", "ADVANCE_PHASE"],
-          rolePrompt: "Determine whether notice and any interim direction are warranted pending reply.",
+          primaryActionLabel: "Observe Listing & Notice Record",
+          allowedActions: ["OBSERVE_PREHEARING", "ADVANCE_PHASE"],
+          rolePrompt: "Observe preliminary listing and service of notice recorded on the docket.",
         },
       },
       benchQuestionHooks: ["Why should notice issue rather than dismissing the petition in limine?"],
@@ -217,10 +218,10 @@ function makeArt32CorePhases(opts: {
             "Place statutory justification and factual defenses on affidavit for the Bench's paperbook.",
         },
         judge: {
-          primaryActionLabel: "Review Complete Pleadings",
-          allowedActions: ["INSPECT_PLEADINGS", "ADVANCE_PHASE"],
+          primaryActionLabel: "Observe Pleadings Record",
+          allowedActions: ["OBSERVE_PREHEARING", "ADVANCE_PHASE"],
           rolePrompt:
-            "Inspect disputed factual claims vs. pure questions of law across petition, counter-affidavit, and rejoinder.",
+            "Observe counter-affidavit and rejoinder points lodged before oral submissions open.",
         },
       },
       benchQuestionHooks: ["Which factual premises remain undisputed across counter-affidavit and rejoinder?"],
@@ -269,21 +270,22 @@ function makeArt32CorePhases(opts: {
       cameraShot: "constitution_insert",
       actors: ["AOR", "PETITIONER_COUNSEL", "RESPONDENT_COUNSEL"],
       whoSpeaks: "AOR / Drafting Counsel",
+      reusesStage1Source: "facts",
       allowedActionsByRole: {
         petitioner: {
-          primaryActionLabel: "Confirm List of Dates",
+          primaryActionLabel: "Confirm Synopsis from Stage 1 Facts",
           allowedActions: ["REVIEW_SYNOPSIS", "ADVANCE_PHASE"],
-          rolePrompt: "Confirm chronological facts and impugned dates before oral arguments begin.",
+          rolePrompt: "Confirm chronological facts (drawn from Stage 1 Facts) and pre-judgment milestones before oral arguments begin.",
         },
         state: {
-          primaryActionLabel: "Cross-Check Chronology",
+          primaryActionLabel: "Cross-Check Respondent Dates",
           allowedActions: ["REVIEW_SYNOPSIS", "ADVANCE_PHASE"],
-          rolePrompt: "Flag statutory notifications or administrative dates relied upon by the State.",
+          rolePrompt: "Inspect the chronological events and impugned order dates from Stage 1 Facts.",
         },
         judge: {
-          primaryActionLabel: "Peruse Chronology",
-          allowedActions: ["REVIEW_SYNOPSIS", "ADVANCE_PHASE"],
-          rolePrompt: "Use the Synopsis & List of Dates to anchor questions during oral hearing.",
+          primaryActionLabel: "Read Both Sides' Synopsis & Chronology",
+          allowedActions: ["READ_SYNOPSIS", "ADVANCE_PHASE"],
+          rolePrompt: "Read the parties' Synopsis and List of Dates (no Judge filing) ahead of reading written submissions.",
         },
       },
       benchQuestionHooks: [],
@@ -315,10 +317,10 @@ function makeArt32CorePhases(opts: {
             "File Respondent's structured IRAC written submissions defending statutory power or proposing constitutional balance.",
         },
         judge: {
-          primaryActionLabel: "Frame Bench Issues from Briefs",
-          allowedActions: ["FRAME_ISSUES", "FILE_WRITTEN_IRAC", "ADVANCE_PHASE"],
+          primaryActionLabel: "Read Submissions & Frame Bench Issues",
+          allowedActions: ["READ_SUBMISSIONS", "FRAME_ISSUES", "ADVANCE_PHASE"],
           rolePrompt:
-            "Review both written briefs, isolate the dispositive issues, and prepare pre-hearing Bench questions.",
+            "Read both sides' written submissions (Judges do not file pleadings or written IRAC) and frame the core constitutional/legal issues for oral hearing.",
         },
       },
       benchQuestionHooks: ["Which precise constitutional proposition from your written brief governs this dispute?"],
@@ -332,28 +334,29 @@ function makeArt32CorePhases(opts: {
       id: "B3_AUTHORITIES_COMPILATION",
       section: "B",
       sectionTitle: SECTION_TITLES.B,
-      title: "Compilation of Authorities",
+      title: "Compilation of Authorities (Pre-Judgment Sources)",
       cameraShot: "constitution_insert",
       actors: ["AOR", "PETITIONER_COUNSEL", "RESPONDENT_COUNSEL"],
       whoSpeaks: "Common Compilation on Record",
+      reusesStage1Source: "pre_judgment_exhibits",
       allowedActionsByRole: {
         petitioner: {
-          primaryActionLabel: "Tab Primary Authorities",
+          primaryActionLabel: "Tab Pre-Judgment Authorities",
           allowedActions: ["TAB_AUTHORITIES", "ADVANCE_PHASE"],
           rolePrompt:
-            "Select constitutional articles, statutory provisions, and binding precedents to keep tabbed during oral hearing.",
+            "Pin Stage 1 Exhibits that pre-date the judgment for rapid citation during oral hearing (post-judgment enactments are excluded).",
         },
         state: {
-          primaryActionLabel: "Tab Defense Precedents",
+          primaryActionLabel: "Tab Pre-Judgment Defense Authorities",
           allowedActions: ["TAB_AUTHORITIES", "ADVANCE_PHASE"],
           rolePrompt:
-            "Pin statutory texts and precedent authorities your oral reply will cite when questioned.",
+            "Pin pre-judgment statutes and precedents from Stage 1 Exhibits to deploy in oral reply.",
         },
         judge: {
-          primaryActionLabel: "Review Authority Compilation",
-          allowedActions: ["TAB_AUTHORITIES", "ADVANCE_PHASE"],
+          primaryActionLabel: "Peruse Authorities & Finalize Bench Issues",
+          allowedActions: ["READ_COMPILATION", "FRAME_ISSUES", "ADVANCE_PHASE"],
           rolePrompt:
-            "Inspect the indexed precedents and statutory provisions both sides intend to cite.",
+            "Inspect the indexed pre-judgment statutes and precedents compiled by Counsel (no filing required).",
         },
       },
       benchQuestionHooks: [],
@@ -728,36 +731,36 @@ export const PROCEEDING_TEMPLATES: Record<ProceedingTemplateId, ProceedingTempla
   },
   pil_writ_art32: {
     id: "pil_writ_art32",
-    title: "3-Judge PIL Writ (Art. 32)",
-    forumLabel: "Supreme Court 3-Judge Bench (Article 32 PIL)",
+    title: "Article 32 PIL Writ Bench (Vishaka — Quorum TODO-verify)",
+    forumLabel: "Supreme Court Writ Bench (Article 32 PIL)",
     constitutionalBasis: "Articles 32 & 141, Constitution of India",
-    rulesCitation: "Supreme Court Rules (TODO-verify Order XXXVIII PIL norms)",
+    rulesCitation: "Supreme Court Rules (TODO-verify Order on PIL Writs)",
     defaultBenchNotice:
-      "Clerk Note: Public Interest Litigation under Article 32 before a 3-Judge Bench (note: Art. 145(3)'s 5-Judge Constitution Bench threshold did not apply here).",
+      "Clerk Note: Vishaka v. State of Rajasthan (1997) was heard as an Article 32 PIL petition; complete Bench roster and procedural order remain TODO-verify against (1997) 6 SCC 241.",
     phases: makeArt32CorePhases({
       benchSizeNote:
-        "3-Judge PIL Bench assigned to adjudicate systemic Fundamental Rights enforcement under Articles 32 and 141.",
+        "Bench composition for Vishaka is TODO-verify against (1997) 6 SCC 241 (CJI J.S. Verma widely reported among sitting Judges).",
       forumFilingLabel: "Article 32 PIL Writ Petition Filed via AoR",
-      pleadingPartyLabel: "State / Union Counter-Affidavits & PIL Pleadings",
-      filingRuleRef: "Article 32, Constitution of India; SC PIL Guidelines (TODO-verify)",
-      benchRuleRef: "Roster Assignment by Chief Justice (3-Judge Bench; <5 judges so not Art. 145(3))",
+      pleadingPartyLabel: "State / Union Counter-Affidavits & PIL Pleadings (TODO-verify)",
+      filingRuleRef: "Article 32, Constitution of India; SC Rules (TODO-verify)",
+      benchRuleRef: "Bench Composition TODO-verify against (1997) 6 SCC 241",
     }),
   },
   criminal_appeal_art136: {
     id: "criminal_appeal_art136",
-    title: "Division Bench Criminal Appeal / SLP (Sec. 133 CrPC / Art. 136)",
-    forumLabel: "Supreme Court Division Bench (2 Judges)",
-    constitutionalBasis: "Article 136 Special Leave / Appellate Jurisdiction; Sec. 133 CrPC (now Sec. 152 BNSS)",
+    title: "Appellate / Sec. 133 CrPC Bench (Ratlam — Quorum TODO-verify)",
+    forumLabel: "Supreme Court Appellate Bench",
+    constitutionalBasis: "Appellate Jurisdiction / Sec. 133 CrPC, 1973 (Art. 136 / exact docket TODO-verify)",
     rulesCitation: "Supreme Court Rules (TODO-verify Criminal Appeal Orders)",
     defaultBenchNotice:
-      "Clerk Note: Unlike an Article 32 Writ Petition, Ratlam Municipality reached the Supreme Court on appeal from a Magistrate's Section 133 CrPC public-nuisance order before a 2-Judge Division Bench.",
+      "Clerk Note: Ratlam Municipality (1980) reached the Supreme Court on appeal from a Section 133 CrPC Magistrate proceeding; full Bench roster and appeal docket remain TODO-verify against (1980) 4 SCC 162.",
     phases: makeArt32CorePhases({
       benchSizeNote:
-        "2-Judge Division Bench hearing appellate challenge to the Magistrate's public nuisance order.",
-      forumFilingLabel: "Special Leave / Criminal Appeal Filed via AoR",
-      pleadingPartyLabel: "Municipal Appellant Petition & Residents' Reply",
-      filingRuleRef: "Article 136, Constitution of India; Sec. 133 CrPC / Sec. 152 BNSS (TODO-verify SCR Order)",
-      benchRuleRef: "2-Judge Division Bench Roster Assignment",
+        "Bench composition for Ratlam is TODO-verify against (1980) 4 SCC 162 (Justice V.R. Krishna Iyer widely reported among sitting Judges).",
+      forumFilingLabel: "Appeal / SLP Filed via AoR (TODO-verify docket)",
+      pleadingPartyLabel: "Municipal Appellant Petition & Residents' Reply (TODO-verify)",
+      filingRuleRef: "Sec. 133 CrPC, 1973; SC Appellate Rules (TODO-verify)",
+      benchRuleRef: "Bench Composition TODO-verify against (1980) 4 SCC 162",
     }),
   },
 };

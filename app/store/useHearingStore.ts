@@ -1,7 +1,13 @@
 "use client";
 
 import { create } from "zustand";
+import { getCaseBySlug } from "@/app/data/cases";
 import { getHearingCaseData, type HearingCaseData } from "@/data/cases/schema";
+import {
+  buildProceedingPhases,
+  type ProceedingPhaseId,
+  type ProceedingPhaseSpec,
+} from "@/data/courtroom/proceedingTemplates";
 import {
   HEARING_STATE_SPECS,
   type ActiveSpeakerId,
@@ -18,7 +24,9 @@ import type {
   AuthorityPickRecord,
   CameraPreset,
   JudgeMood,
+  LandmarkCase,
   LearningMode,
+  RoleType,
 } from "@/app/types/case";
 
 export interface HearingEventPayload {
@@ -39,15 +47,61 @@ export function deriveJudgeMood(
   return "sceptical";
 }
 
+function mapPhaseToLegacyHearingState(phaseId: ProceedingPhaseId): HearingPhaseState {
+  switch (phaseId) {
+    case "C1_COURT_ASSEMBLES":
+      return "COURT_ASSEMBLES";
+    case "C2_MATTER_CALLED_APPEARANCES":
+      return "APPEARANCES";
+    case "D1_PETITIONER_OPENS":
+      return "OPENING_SUBMISSION";
+    case "D2_BENCH_INTERRUPTIONS":
+      return "BENCH_QUESTIONS";
+    case "D3_RESPONDENT_REPLIES":
+      return "OPPOSING_ARGUMENT";
+    case "D4_PETITIONER_REJOINDER":
+    case "D5_INTERVENERS_AMICUS":
+      return "USER_REPLY";
+    case "E1_JUDGMENT_RESERVED":
+      return "DELIBERATION";
+    case "F1_OPEN_COURT_PRONOUNCEMENT":
+      return "JUDGMENT";
+    case "G1_POST_JUDGMENT_FOLLOWUP":
+      return "SCORECARD";
+    default:
+      return "LOBBY";
+  }
+}
+
+function computeInitialClocks(mode: LearningMode) {
+  return {
+    petitionerClockSec: mode === "moot" ? 135 : 180,
+    respondentClockSec: mode === "moot" ? 110 : 150,
+  };
+}
+
 interface HearingStoreState {
+  caseItem: LandmarkCase | null;
   caseData: HearingCaseData | null;
+  proceedingPhases: ProceedingPhaseSpec[];
+  currentPhaseId: ProceedingPhaseId;
+  activeRole: RoleType;
   hearingState: HearingPhaseState;
   activeSpeaker: ActiveSpeakerId;
   speakerLabel: string;
   subtitleText: string;
   lastSfxCue: HearingStateSpec["sfxCue"];
+
+  // Compressed side clocks
+  petitionerClockSec: number;
+  respondentClockSec: number;
   timerRemainingSec: number | null;
   timerActive: boolean;
+
+  // Mid-argument Bench interruptions
+  interruptionActive: boolean;
+  interruptionYielded: boolean;
+  interruptionPausedNotice: string | null;
 
   // Directed Camera state
   activeShotId: ShotId;
@@ -68,7 +122,17 @@ interface HearingStoreState {
 
   // Actions
   initHearingCase: (slug: string, defaultShot?: ShotId) => void;
+  setActiveRole: (role: RoleType) => void;
   setLearningMode: (mode: LearningMode) => void;
+  advanceProceedingPhase: () => ProceedingPhaseId | null;
+  jumpToProceedingPhase: (phaseId: ProceedingPhaseId) => void;
+  resetProceeding: () => void;
+  triggerBenchInterruption: (questionIdx?: number) => void;
+  yieldToBenchInterruption: () => void;
+  pushPastBenchInterruption: () => void;
+  selectBenchQuestionIndex: (idx: number) => void;
+
+  // Legacy & shared director compatibility
   dispatchEvent: (action: HearingEventPayload) => void;
   jumpToPhase: (phase: HearingPhaseState) => void;
   adjustPersuasion: (delta: number, feedback?: string) => void;
@@ -94,95 +158,106 @@ const QUESTION_CLOSEUPS: ShotId[] = [
   "judge_closeup_3",
 ];
 
-function renderSubtitle(
-  template: string,
-  caseData: HearingCaseData | null
-): string {
-  if (!caseData) return template;
-  return template
-    .replace("{{CASE_TITLE}}", caseData.title)
-    .replace("{{CITATION}}", caseData.citation.split("•")[0].trim())
-    .replace("{{JUDGMENT_HEADLINE}}", caseData.judgment.headlineSummary);
-}
-
-function transitionToState(
-  nextId: HearingPhaseState,
+function computePhasePresentation(
+  phaseSpec: ProceedingPhaseSpec,
+  caseItem: LandmarkCase | null,
   caseData: HearingCaseData | null,
-  questionIndex = 0,
-  persuasionScore = 50,
-  learningMode: LearningMode = "learn"
-): Pick<
-  HearingStoreState,
-  | "hearingState"
-  | "activeSpeaker"
-  | "speakerLabel"
-  | "subtitleText"
-  | "lastSfxCue"
-  | "timerRemainingSec"
-  | "timerActive"
-  | "activeShotId"
-  | "judgeMood"
-> {
-  const spec = HEARING_STATE_SPECS[nextId];
-  let subtitle = renderSubtitle(spec.subtitleTemplate, caseData);
-  let cameraShot = spec.cameraShot;
-  let speakerLabel = spec.speakerLabel;
+  questionIndex: number,
+  persuasionScore: number,
+  learningMode: LearningMode,
+  role: RoleType
+) {
+  const legacyState = mapPhaseToLegacyHearingState(phaseSpec.id);
+  const spec = HEARING_STATE_SPECS[legacyState];
   const threshold = learningMode === "moot" ? 60 : 48;
 
-  if (nextId === "BENCH_QUESTIONS" && caseData?.authorityChallenges.length) {
-    const ch =
-      caseData.authorityChallenges[
-        questionIndex % caseData.authorityChallenges.length
-      ];
-    subtitle = ch.questionSummary;
-    speakerLabel = ch.judgeRole;
-    cameraShot = QUESTION_CLOSEUPS[questionIndex % QUESTION_CLOSEUPS.length];
-  } else if (nextId === "BENCH_QUESTIONS" && caseData?.questionBank.length) {
-    const q = caseData.questionBank[questionIndex % caseData.questionBank.length];
-    subtitle = q.questionSummary;
-    speakerLabel = q.judgeRole;
-    cameraShot = QUESTION_CLOSEUPS[questionIndex % QUESTION_CLOSEUPS.length];
+  let speakerLabel = phaseSpec.whoSpeaks;
+  let subtitleText = phaseSpec.allowedActionsByRole[role].rolePrompt;
+  let cameraShot = phaseSpec.cameraShot;
+  let interruptionActive = false;
+
+  if (phaseSpec.id === "C1_COURT_ASSEMBLES") {
+    subtitleText = "All rise. The Hon’ble Bench takes the dais in Supreme Court Courtroom No. 1.";
+  } else if (phaseSpec.id === "C2_MATTER_CALLED_APPEARANCES") {
+    subtitleText = caseItem
+      ? `Calling ${caseItem.shortTitle} (${caseItem.citation.split("•")[0].trim()}). Appearances noted on the record.`
+      : subtitleText;
   } else if (
-    nextId === "OPPOSING_ARGUMENT" &&
-    caseData?.opposingCounsel.summaryPoints.length
+    phaseSpec.id === "D2_BENCH_INTERRUPTIONS" &&
+    caseData?.authorityChallenges.length
   ) {
-    subtitle = caseData.opposingCounsel.summaryPoints[0];
+    const ch =
+      caseData.authorityChallenges[questionIndex % caseData.authorityChallenges.length];
+    speakerLabel = ch.judgeRole;
+    subtitleText = `Bench Interrupts: “${ch.questionSummary}”`;
+    cameraShot = QUESTION_CLOSEUPS[questionIndex % QUESTION_CLOSEUPS.length];
+    interruptionActive = true;
+  } else if (phaseSpec.id === "D3_RESPONDENT_REPLIES" && caseData?.opposingCounsel.summaryPoints.length) {
     speakerLabel = caseData.opposingCounsel.roleTitle;
-  } else if (nextId === "JUDGMENT" && persuasionScore < threshold) {
-    subtitle =
-      "Bench Observation: Counsel's authorities and submission have not yet persuaded the Bench. Revise your citations and re-argue.";
-    speakerLabel = "Hon’ble Bench (Adverse Preliminary View)";
+    subtitleText = caseData.opposingCounsel.summaryPoints[0];
+  } else if (phaseSpec.id === "E1_JUDGMENT_RESERVED") {
+    speakerLabel = "Hon’ble Bench (Curia Advisari Vult)";
+    subtitleText =
+      role === "judge"
+        ? "Judgment reserved: review co-judge seats (sealed), record your provisional vote, and author your reasoned opinion before pronouncement."
+        : "Oral arguments concluded. Judgment is reserved in chambers pending open-court pronouncement.";
+  } else if (phaseSpec.id === "F1_OPEN_COURT_PRONOUNCEMENT") {
+    if (persuasionScore < threshold && role !== "judge") {
+      speakerLabel = "Hon’ble Bench (Preliminary Reservation)";
+      subtitleText =
+        "Bench notes gaps in your authorities or rubric — Phase 3 removes the lock; for now press Pronounce to review or strengthen authorities.";
+    } else if (caseData) {
+      speakerLabel = "Hon’ble Bench (Open-Court Pronouncement)";
+      subtitleText = caseData.judgment.headlineSummary;
+    }
   }
 
+  const isTimedTurn =
+    phaseSpec.section === "D" &&
+    (phaseSpec.id === "D1_PETITIONER_OPENS" ||
+      phaseSpec.id === "D2_BENCH_INTERRUPTIONS" ||
+      phaseSpec.id === "D3_RESPONDENT_REPLIES" ||
+      phaseSpec.id === "D4_PETITIONER_REJOINDER");
+
   return {
-    hearingState: nextId,
+    currentPhaseId: phaseSpec.id,
+    hearingState: legacyState,
     activeSpeaker: spec.activeSpeaker,
     speakerLabel,
-    subtitleText: subtitle,
+    subtitleText,
     lastSfxCue: spec.sfxCue,
-    timerRemainingSec:
-      learningMode === "moot" && spec.timerSec !== null
-        ? Math.max(5, Math.round(spec.timerSec * 0.75))
-        : spec.timerSec,
-    timerActive: spec.timerSec !== null,
+    timerRemainingSec: phaseSpec.timingSec,
+    timerActive: isTimedTurn,
     activeShotId: cameraShot,
+    interruptionActive,
     judgeMood: deriveJudgeMood(
       persuasionScore,
       threshold,
-      nextId === "JUDGMENT"
+      phaseSpec.id === "F1_OPEN_COURT_PRONOUNCEMENT"
     ),
   };
 }
 
 export const useHearingStore = create<HearingStoreState>((set, get) => ({
+  caseItem: null,
   caseData: null,
+  proceedingPhases: [],
+  currentPhaseId: "A1_PETITION_FILED",
+  activeRole: "petitioner",
   hearingState: "LOBBY",
   activeSpeaker: "SYSTEM",
   speakerLabel: "Supreme Court Virtual Chamber",
   subtitleText: HEARING_STATE_SPECS.LOBBY.subtitleTemplate,
   lastSfxCue: "chamber_idle",
+
+  petitionerClockSec: 180,
+  respondentClockSec: 150,
   timerRemainingSec: null,
   timerActive: false,
+
+  interruptionActive: false,
+  interruptionYielded: true,
+  interruptionPausedNotice: null,
 
   activeShotId: "podium_pov",
   autoMode: true,
@@ -200,12 +275,24 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
   benchFeedback: null,
 
   initHearingCase: (slug, defaultShot = "podium_pov") => {
+    const item = getCaseBySlug(slug) || null;
     const data = getHearingCaseData(slug);
     const mode = get().learningMode;
-    const base = transitionToState("LOBBY", data, 0, 50, mode);
+    const phases = item
+      ? buildProceedingPhases(item.proceeding.templateId, item.proceeding.hasInterveners)
+      : buildProceedingPhases("constitution_bench_art32", false);
+    const firstPhase = phases[0];
+    const clocks = computeInitialClocks(mode);
+    const base = firstPhase
+      ? computePhasePresentation(firstPhase, item, data, 0, 50, mode, get().activeRole)
+      : null;
+
     set({
+      caseItem: item,
       caseData: data,
-      ...base,
+      proceedingPhases: phases,
+      ...(base || {}),
+      ...clocks,
       activeShotId: defaultShot,
       autoMode: true,
       manualOverrideUntilMs: null,
@@ -216,19 +303,176 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       persuasionScore: 50,
       authorityPicks: {},
       benchFeedback: null,
+      interruptionActive: false,
+      interruptionYielded: true,
+      interruptionPausedNotice: null,
     });
+  },
+
+  setActiveRole: (role) => {
+    const state = get();
+    const spec = state.proceedingPhases.find((p) => p.id === state.currentPhaseId);
+    if (!spec) {
+      set({ activeRole: role });
+      return;
+    }
+    const patch = computePhasePresentation(
+      spec,
+      state.caseItem,
+      state.caseData,
+      state.activeQuestionIndex,
+      state.persuasionScore,
+      state.learningMode,
+      role
+    );
+    set({ activeRole: role, ...patch });
   },
 
   setLearningMode: (mode) => {
     const state = get();
     const threshold = mode === "moot" ? 60 : 48;
+    const clocks = computeInitialClocks(mode);
     set({
       learningMode: mode,
+      petitionerClockSec: Math.min(state.petitionerClockSec, clocks.petitionerClockSec),
+      respondentClockSec: Math.min(state.respondentClockSec, clocks.respondentClockSec),
       judgeMood: deriveJudgeMood(
         state.persuasionScore,
         threshold,
-        state.hearingState === "JUDGMENT"
+        state.currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT"
       ),
+    });
+  },
+
+  advanceProceedingPhase: () => {
+    const state = get();
+    const idx = state.proceedingPhases.findIndex((p) => p.id === state.currentPhaseId);
+    if (idx < 0 || idx >= state.proceedingPhases.length - 1) return null;
+    const nextSpec = state.proceedingPhases[idx + 1];
+    const patch = computePhasePresentation(
+      nextSpec,
+      state.caseItem,
+      state.caseData,
+      state.activeQuestionIndex,
+      state.persuasionScore,
+      state.learningMode,
+      state.activeRole
+    );
+    set({
+      ...patch,
+      activeShotId: state.autoMode ? patch.activeShotId : state.activeShotId,
+      benchFeedback: null,
+      interruptionPausedNotice: null,
+    });
+    return nextSpec.id;
+  },
+
+  jumpToProceedingPhase: (phaseId) => {
+    const state = get();
+    const spec = state.proceedingPhases.find((p) => p.id === phaseId);
+    if (!spec) return;
+    const patch = computePhasePresentation(
+      spec,
+      state.caseItem,
+      state.caseData,
+      state.activeQuestionIndex,
+      state.persuasionScore,
+      state.learningMode,
+      state.activeRole
+    );
+    set({
+      ...patch,
+      activeShotId: state.autoMode ? patch.activeShotId : state.activeShotId,
+    });
+  },
+
+  resetProceeding: () => {
+    const state = get();
+    const first = state.proceedingPhases[0];
+    if (!first) return;
+    const clocks = computeInitialClocks(state.learningMode);
+    const patch = computePhasePresentation(
+      first,
+      state.caseItem,
+      state.caseData,
+      0,
+      50,
+      state.learningMode,
+      state.activeRole
+    );
+    set({
+      ...patch,
+      ...clocks,
+      autoMode: true,
+      manualOverrideUntilMs: null,
+      freeLook: false,
+      activeQuestionIndex: 0,
+      submissions: [],
+      citedPrecedents: [],
+      persuasionScore: 50,
+      authorityPicks: {},
+      benchFeedback: null,
+      interruptionActive: false,
+      interruptionYielded: true,
+      interruptionPausedNotice: null,
+    });
+  },
+
+  triggerBenchInterruption: (questionIdx) => {
+    const state = get();
+    const nextIdx =
+      typeof questionIdx === "number" ? questionIdx : state.activeQuestionIndex;
+    const ch = state.caseData?.authorityChallenges.length
+      ? state.caseData.authorityChallenges[
+          nextIdx % state.caseData.authorityChallenges.length
+        ]
+      : null;
+    set({
+      activeQuestionIndex: nextIdx,
+      interruptionActive: true,
+      speakerLabel: ch ? ch.judgeRole : "Hon’ble Bench",
+      subtitleText: ch
+        ? `Bench Interrupts: “${ch.questionSummary}”`
+        : "Bench Interjection: Counsel, state the precise constitutional authority for that claim.",
+      activeShotId: state.autoMode
+        ? QUESTION_CLOSEUPS[nextIdx % QUESTION_CLOSEUPS.length]
+        : state.activeShotId,
+      interruptionPausedNotice: null,
+    });
+  },
+
+  yieldToBenchInterruption: () => {
+    set({
+      interruptionActive: false,
+      interruptionPausedNotice:
+        "Yielded respectfully to the Bench. Cite an Authority Card and answer the question put before resuming.",
+    });
+  },
+
+  pushPastBenchInterruption: () => {
+    set({
+      interruptionActive: false,
+      interruptionYielded: false,
+      interruptionPausedNotice:
+        "Decorum penalty noted: Counsel spoke over an active Bench interjection instead of yielding immediately.",
+    });
+  },
+
+  selectBenchQuestionIndex: (idx) => {
+    const state = get();
+    const ch = state.caseData?.authorityChallenges.length
+      ? state.caseData.authorityChallenges[
+          idx % state.caseData.authorityChallenges.length
+        ]
+      : null;
+    set({
+      activeQuestionIndex: idx,
+      benchFeedback: null,
+      speakerLabel: ch ? ch.judgeRole : state.speakerLabel,
+      subtitleText: ch ? `Bench Question: “${ch.questionSummary}”` : state.subtitleText,
+      activeShotId: state.autoMode
+        ? QUESTION_CLOSEUPS[idx % QUESTION_CLOSEUPS.length]
+        : state.activeShotId,
     });
   },
 
@@ -241,7 +485,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       judgeMood: deriveJudgeMood(
         nextScore,
         threshold,
-        state.hearingState === "JUDGMENT"
+        state.currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT"
       ),
       benchFeedback: feedback ?? state.benchFeedback,
     });
@@ -256,69 +500,60 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       judgeMood: deriveJudgeMood(
         persuasionScore,
         threshold,
-        state.hearingState === "JUDGMENT"
+        state.currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT"
       ),
     });
   },
 
-  jumpToPhase: (phase) => {
-    const state = get();
-    const patch = transitionToState(
-      phase,
-      state.caseData,
-      state.activeQuestionIndex,
-      state.persuasionScore,
-      state.learningMode
-    );
-    set({
-      ...patch,
-      activeShotId: state.autoMode ? patch.activeShotId : state.activeShotId,
-    });
+  // Keeps legacy jumpToPhase compatible with existing calls while driving Template IDs
+  jumpToPhase: (legacyPhase) => {
+    const targetId: ProceedingPhaseId =
+      legacyPhase === "COURT_ASSEMBLES"
+        ? "C1_COURT_ASSEMBLES"
+        : legacyPhase === "APPEARANCES"
+        ? "C2_MATTER_CALLED_APPEARANCES"
+        : legacyPhase === "OPENING_SUBMISSION"
+        ? "D1_PETITIONER_OPENS"
+        : legacyPhase === "BENCH_QUESTIONS"
+        ? "D2_BENCH_INTERRUPTIONS"
+        : legacyPhase === "OPPOSING_ARGUMENT"
+        ? "D3_RESPONDENT_REPLIES"
+        : legacyPhase === "USER_REPLY"
+        ? "D4_PETITIONER_REJOINDER"
+        : legacyPhase === "DELIBERATION"
+        ? "E1_JUDGMENT_RESERVED"
+        : legacyPhase === "JUDGMENT"
+        ? "F1_OPEN_COURT_PRONOUNCEMENT"
+        : legacyPhase === "SCORECARD"
+        ? "G1_POST_JUDGMENT_FOLLOWUP"
+        : "A1_PETITION_FILED";
+    get().jumpToProceedingPhase(targetId);
   },
 
   dispatchEvent: ({ type, text, cardId }) => {
     const state = get();
-    const spec = HEARING_STATE_SPECS[state.hearingState];
     const threshold = state.learningMode === "moot" ? 60 : 48;
 
     if (type === "RESET_HEARING") {
-      const reset = transitionToState("LOBBY", state.caseData, 0, 50, state.learningMode);
-      set({
-        ...reset,
-        autoMode: true,
-        manualOverrideUntilMs: null,
-        freeLook: false,
-        activeQuestionIndex: 0,
-        submissions: [],
-        citedPrecedents: [],
-        persuasionScore: 50,
-        authorityPicks: {},
-        benchFeedback: null,
-      });
+      get().resetProceeding();
       return;
     }
-
-    if (!spec.allowedActions.includes(type)) return;
 
     if (type === "REVISE_ARGUMENTS") {
-      const patch = transitionToState(
-        "BENCH_QUESTIONS",
-        state.caseData,
-        0,
-        Math.max(40, state.persuasionScore),
-        state.learningMode
-      );
+      get().jumpToProceedingPhase("D2_BENCH_INTERRUPTIONS");
       set({
-        ...patch,
         activeQuestionIndex: 0,
         benchFeedback:
-          "Bench grants leave to re-argue: strengthen your authority cards and IRAC submission.",
-        activeShotId: state.autoMode ? patch.activeShotId : state.activeShotId,
+          "Bench grants leave to re-argue: strengthen your authority cards and written submission.",
       });
       return;
     }
 
-    if (type === "PICK_AUTHORITY_CARD" && cardId && state.caseData?.authorityChallenges.length) {
+    if (
+      type === "PICK_AUTHORITY_CARD" &&
+      cardId &&
+      state.caseData?.authorityChallenges.length
+    ) {
       const ch =
         state.caseData.authorityChallenges[
           state.activeQuestionIndex % state.caseData.authorityChallenges.length
@@ -327,7 +562,9 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       const pickedCard = ch.hand.find((c) => c.id === cardId);
       const delta = isCorrect ? 14 : state.learningMode === "moot" ? -14 : -8;
       const nextScore = Math.max(0, Math.min(100, state.persuasionScore + delta));
-      const feedback = ch.why[cardId] || (isCorrect ? "Sound authority!" : "Reconsider your authority.");
+      const feedback =
+        ch.why[cardId] ||
+        (isCorrect ? "Sound authority!" : "Reconsider why this authority falls short.");
       const cited =
         isCorrect && pickedCard && !state.citedPrecedents.includes(pickedCard.title)
           ? [...state.citedPrecedents, pickedCard.title]
@@ -341,93 +578,64 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
           [ch.id]: { cardId, isCorrect },
         },
         citedPrecedents: cited,
-        benchFeedback:
-          isCorrect
-            ? feedback
-            : state.learningMode === "learn"
-            ? `${feedback} Hint: ${ch.hint}`
-            : feedback,
+        interruptionActive: false,
+        benchFeedback: isCorrect
+          ? feedback
+          : state.learningMode === "learn"
+          ? `${feedback} Hint: ${ch.hint}`
+          : feedback,
       });
       return;
     }
 
     const trimmed = text?.trim();
-    const nextSubmissions = trimmed
-      ? [...state.submissions, trimmed]
-      : state.submissions;
+    if (trimmed) {
+      set({ submissions: [...state.submissions, trimmed] });
+    }
 
-    if (type === "NEXT_BENCH_QUESTION" && state.hearingState === "BENCH_QUESTIONS") {
+    if (
+      type === "NEXT_BENCH_QUESTION" &&
+      state.currentPhaseId === "D2_BENCH_INTERRUPTIONS"
+    ) {
       const nextIdx = state.activeQuestionIndex + 1;
-      const bankLen =
-        state.caseData?.authorityChallenges.length ||
-        state.caseData?.questionBank.length ||
-        1;
+      const bankLen = state.caseData?.authorityChallenges.length || 1;
       if (nextIdx < Math.min(3, bankLen)) {
-        const patch = transitionToState(
-          "BENCH_QUESTIONS",
-          state.caseData,
-          nextIdx,
-          state.persuasionScore,
-          state.learningMode
-        );
-        set({
-          ...patch,
-          activeQuestionIndex: nextIdx,
-          submissions: nextSubmissions,
-          benchFeedback: null,
-          activeShotId: state.autoMode ? patch.activeShotId : state.activeShotId,
-        });
+        get().selectBenchQuestionIndex(nextIdx);
         return;
       }
     }
 
-    if (!spec.nextState) return;
-    const nextPatch = transitionToState(
-      spec.nextState,
-      state.caseData,
-      state.activeQuestionIndex,
-      state.persuasionScore,
-      state.learningMode
-    );
-
-    set({
-      ...nextPatch,
-      submissions: nextSubmissions,
-      benchFeedback: null,
-      activeShotId: state.autoMode ? nextPatch.activeShotId : state.activeShotId,
-    });
+    get().advanceProceedingPhase();
   },
 
   tickTimer: (deltaSec) => {
     const state = get();
-    if (!state.timerActive || state.timerRemainingSec === null) return;
-    const nextTime = Math.max(0, state.timerRemainingSec - deltaSec);
-    if (nextTime === 0) {
-      if (
-        state.hearingState === "COURT_ASSEMBLES" ||
-        state.hearingState === "CASE_CALLED" ||
-        state.hearingState === "DELIBERATION"
-      ) {
-        const nextSpec = HEARING_STATE_SPECS[state.hearingState];
-        if (nextSpec.nextState) {
-          const nextPatch = transitionToState(
-            nextSpec.nextState,
-            state.caseData,
-            state.activeQuestionIndex,
-            state.persuasionScore,
-            state.learningMode
-          );
-          set({
-            ...nextPatch,
-            activeShotId: state.autoMode ? nextPatch.activeShotId : state.activeShotId,
-          });
-          return;
-        }
-      }
-      set({ timerRemainingSec: 0, timerActive: false });
-      return;
-    }
-    set({ timerRemainingSec: nextTime });
+    if (!state.timerActive) return;
+
+    const isPetitionerTurn =
+      state.currentPhaseId === "D1_PETITIONER_OPENS" ||
+      state.currentPhaseId === "D4_PETITIONER_REJOINDER" ||
+      (state.currentPhaseId === "D2_BENCH_INTERRUPTIONS" &&
+        state.activeRole !== "state");
+    const isRespondentTurn = state.currentPhaseId === "D3_RESPONDENT_REPLIES";
+
+    const nextPet = isPetitionerTurn
+      ? Math.max(0, state.petitionerClockSec - deltaSec)
+      : state.petitionerClockSec;
+    const nextResp = isRespondentTurn
+      ? Math.max(0, state.respondentClockSec - deltaSec)
+      : state.respondentClockSec;
+
+    const nextRemaining =
+      state.timerRemainingSec !== null
+        ? Math.max(0, state.timerRemainingSec - deltaSec)
+        : null;
+
+    set({
+      petitionerClockSec: nextPet,
+      respondentClockSec: nextResp,
+      timerRemainingSec: nextRemaining,
+    });
   },
 
   selectShot: (shotId, manual = true) => {
@@ -452,9 +660,10 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       state.manualOverrideUntilMs !== null &&
       Date.now() >= state.manualOverrideUntilMs
     ) {
-      const stateShot = HEARING_STATE_SPECS[state.hearingState].cameraShot;
+      const spec = state.proceedingPhases.find((p) => p.id === state.currentPhaseId);
+      const stateShot = spec?.cameraShot || "podium_pov";
       const directedShot =
-        state.hearingState === "BENCH_QUESTIONS"
+        state.currentPhaseId === "D2_BENCH_INTERRUPTIONS"
           ? QUESTION_CLOSEUPS[state.activeQuestionIndex % QUESTION_CLOSEUPS.length]
           : stateShot;
       set({

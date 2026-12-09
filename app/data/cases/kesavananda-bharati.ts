@@ -61,6 +61,7 @@ export const kesavanandaCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Article 368",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
+      sourceStatus: "verified-primary",
     },
     {
       id: "amendments-24-25",
@@ -75,6 +76,7 @@ export const kesavanandaCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "AIR 1973 SC 1461",
       sourceUrl: "https://main.sci.gov.in/",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "golaknath-1967",
@@ -89,6 +91,7 @@ export const kesavanandaCase: LandmarkCase = {
       sourceLabel: "Supreme Court Record (Prior Precedent)",
       sourceLocator: "AIR 1967 SC 1643 (summary context)",
       sourceUrl: "https://main.sci.gov.in/",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "art31c-review",
@@ -103,6 +106,7 @@ export const kesavanandaCase: LandmarkCase = {
       sourceLabel: "Constitution (25th Amendment) Act, 1971",
       sourceLocator: "25th Amendment / Article 31C",
       sourceUrl: "https://main.sci.gov.in/",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "preamble-identity",
@@ -117,6 +121,7 @@ export const kesavanandaCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Preamble",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
+      sourceStatus: "verified-primary",
     },
   ],
   storyboard: [
@@ -151,7 +156,7 @@ export const kesavanandaCase: LandmarkCase = {
         "Summary: Article 368 has no express limits; Parliament represents the sovereign will of the people.",
       narration:
         "Scene 2. Thirteen judges assemble—the largest bench in Indian history—to weigh whether the word 'amend' permits destroying foundational democratic pillars.",
-      calloutBadge: "13 Judges • 7:6",
+      calloutBadge: "13-Judge Bench",
       panelType: "argument",
       cameraPreset: "bench",
     },
@@ -409,29 +414,29 @@ export const kesavanandaCase: LandmarkCase = {
     {
       id: "issue",
       label: "Issue Spotted",
-      promptHint: "Frame whether Parliament's Article 368 amending power has implied limits.",
+      promptHint: "Frame whether Parliament's Article 368 amending power has express or implied limits.",
       keywords: ["368", "amend", "whether", "issue", "unlimited", "24th", "25th", "power"],
       weight: 1,
     },
     {
       id: "rule",
       label: "Rule Stated",
-      promptHint: "State the Basic Structure Doctrine and constitutional supremacy / judicial review.",
-      keywords: ["basic structure", "democracy", "secularism", "judicial review", "supremacy", "implied"],
+      promptHint: "State the governing constitutional principle under Article 368 (e.g., plenary power vs. implied structural limits / judicial review).",
+      keywords: ["basic structure", "democracy", "secularism", "judicial review", "supremacy", "implied", "368", "golaknath"],
       weight: 1,
     },
     {
       id: "application",
       label: "Applied to Facts",
-      promptHint: "Distinguish renovating/modifying the Constitution from destroying its core identity (and strike Art. 31C's review bar).",
-      keywords: ["modify", "destroy", "identity", "preamble", "fundamental rights", "31c", "golaknath"],
+      promptHint: "Apply that rule to the 24th/25th Amendments, Article 31C, and protection of core democratic institutions.",
+      keywords: ["modify", "destroy", "identity", "preamble", "fundamental rights", "31c", "golaknath", "amendment"],
       weight: 1,
     },
     {
       id: "counter",
       label: "Counter Anticipated",
-      promptHint: "Address Parliament's democratic mandate / Directive Principles while maintaining constitutional bounds.",
-      keywords: ["directive principles", "parliament", "however", "elected", "reform", "sovereign", "balance"],
+      promptHint: "Anticipate the opposing argument on parliamentary mandate, Directive Principles, or textual limits.",
+      keywords: ["directive principles", "parliament", "however", "elected", "reform", "sovereign", "balance", "even if"],
       weight: 1,
     },
   ],
@@ -472,7 +477,7 @@ export const kesavanandaCase: LandmarkCase = {
   },
   proceeding: {
     templateId: "constitution_bench_art32",
-    recordStatus: "stub",
+    recordStatus: "widely-reported-citation-pending",
     docketReference: "Writ Petition (Civil) under Article 32 (Docket No. TODO-verify against AIR 1973 SC 1461)",
     benchComposition: {
       label: "13-Judge Constitution Bench",
@@ -485,10 +490,10 @@ export const kesavanandaCase: LandmarkCase = {
     },
     preHearing: {
       filingMode: "Article 32 Writ Petition (with tagged constitutional petitions) filed via AoR",
-      aorAndScrutinyNote: "Swami Kesavananda Bharati challenged Kerala land reform laws affecting Edneer Mutt alongside the 24th, 25th, and 29th Amendments.",
-      listingAndNoticeNote: "Notice issued to State of Kerala and Union of India; matter referred to examine whether Golaknath (1967) should be reconsidered.",
+      aorAndScrutinyNote: "Swami Kesavananda Bharati challenged Kerala land reform laws affecting Edneer Mutt alongside the 24th, 25th, and 29th Amendments (exact docket & defects TODO-verify).",
+      listingAndNoticeNote: "Notice issued to State of Kerala and Union of India (dates TODO-verify).",
       pleadingsExchangeNote: "Union and States claimed plenary constituent power under Article 368; Petitioners argued implied structural limits preserve core identity.",
-      benchConstitutionNote: "Referred under Article 145(3) to a 13-Judge Bench (exceeding Golaknath's 11-Judge Bench); heard over 68 days.",
+      benchConstitutionNote: "Constituted under Article 145(3) as a 13-Judge Bench revisiting Golaknath (1967) across a widely reported 68-day hearing.",
       todoVerifyItems: [
         "TODO-verify: Exact Writ Petition (Civil) number, companion petitions, and exact filing/hearing/reservation/pronouncement dates.",
         "TODO-verify: Reference order under Supreme Court Rules, 1966 convening the 13-Judge Bench.",
@@ -497,9 +502,9 @@ export const kesavanandaCase: LandmarkCase = {
     filings: {
       synopsisTitle: "Kesavananda Bharati — Constitutional Amendments Synopsis & Chronology",
       listOfDatesSummary: [
-        { dateLabel: "1967", event: "I.C. Golaknath v. State of Punjab (11-Judge Bench) barred Parliament from amending Part III Fundamental Rights.", verificationStatus: "verified-summary" },
-        { dateLabel: "1971–1972", event: "Parliament enacted the 24th, 25th & 29th Amendments; Petitioners filed Art. 32 petitions challenging them.", verificationStatus: "verified-summary" },
-        { dateLabel: "1972–1973 (68 hearing days; exact dates TODO-verify)", event: "13-Judge Constitution Bench heard oral submissions, reserved judgment, and pronounced 7:6 ruling in 1973.", verificationStatus: "TODO-verify" },
+        { dateLabel: "1967", event: "I.C. Golaknath v. State of Punjab (11-Judge Bench) barred Parliament from amending Part III Fundamental Rights.", verificationStatus: "widely-reported-citation-pending" },
+        { dateLabel: "1971–1972", event: "Parliament enacted the 24th, 25th & 29th Amendments; Petitioners filed Art. 32 petitions challenging them.", verificationStatus: "widely-reported-citation-pending" },
+        { dateLabel: "1972–1973 (68 hearing days; exact dates TODO-verify)", event: "13-Judge Constitution Bench heard oral submissions and pronounced 7:6 decision (AIR 1973 SC 1461).", verificationStatus: "TODO-verify" },
       ],
       authoritiesCompilationIds: ["art368", "amendments-24-25", "golaknath-1967", "art31c-review", "preamble-identity"],
     },

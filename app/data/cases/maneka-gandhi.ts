@@ -61,6 +61,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Fact summary & submissions",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
+      sourceStatus: "verified-primary",
     },
     {
       id: "article21",
@@ -75,6 +76,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Article 21",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
+      sourceStatus: "verified-primary",
     },
     {
       id: "article19",
@@ -89,6 +91,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Article 19",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
+      sourceStatus: "verified-primary",
     },
     {
       id: "passports-act",
@@ -103,6 +106,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Statutory provisions & Section 10",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
+      sourceStatus: "verified-primary",
     },
     {
       id: "writ-petition",
@@ -117,6 +121,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Petition & parties’ submissions",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
+      sourceStatus: "verified-primary",
     },
     {
       id: "gopalan",
@@ -131,6 +136,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Supreme Court Record (Prior Precedent)",
       sourceLocator: "AIR 1950 SC 27 (summary context)",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
+      sourceStatus: "widely-reported-citation-pending",
     },
   ],
   storyboard: [
@@ -217,7 +223,7 @@ export const manekaGandhiCase: LandmarkCase = {
         "The impounding of the passport without a fair opportunity violates Articles 14, 19(1)(a) and 21 of the Constitution.",
       narration:
         "Petitioner's Counsel argues that impounding a passport without reasons or a fair hearing violates Articles 14, 19(1)(a), and 21 of the Constitution.",
-      calloutBadge: "Golden Triangle",
+      calloutBadge: "Arts. 14, 19 & 21",
       panelType: "argument",
       cameraPreset: "petitioner",
     },
@@ -551,29 +557,29 @@ export const manekaGandhiCase: LandmarkCase = {
     {
       id: "issue",
       label: "Issue Spotted",
-      promptHint: "State whether Section 10(3)(c) passport impounding without reasons/hearing violates Art. 21.",
+      promptHint: "Frame whether unreasoned passport impounding under Sec. 10(3)(c) complies with Art. 21 and natural justice.",
       keywords: ["passport", "impound", "section 10", "whether", "issue", "personal liberty", "hearing"],
       weight: 1,
     },
     {
       id: "rule",
       label: "Rule Stated",
-      promptHint: "Cite Articles 14, 19, 21 (Golden Triangle) and fair, just, and reasonable procedure / audi alteram partem.",
-      keywords: ["21", "14", "19", "fair", "just", "reasonable", "golden triangle", "natural justice", "audi alteram"],
+      promptHint: "State your governing constitutional test under Articles 14, 19, and 21 (e.g., Gopalan formal test vs. interconnected fairness).",
+      keywords: ["21", "14", "19", "fair", "just", "reasonable", "golden triangle", "natural justice", "audi alteram", "gopalan"],
       weight: 1,
     },
     {
       id: "application",
       label: "Applied to Facts",
-      promptHint: "Apply the rule to Maneka Gandhi's unreasoned impounding order and lack of opportunity to be heard.",
-      keywords: ["reasons", "notice", "arbitrary", "travel", "maneka", "statute", "gopalan", "satwant"],
+      promptHint: "Apply your constitutional test to the impounding order, travel restriction, and absence of notice/reasons.",
+      keywords: ["reasons", "notice", "arbitrary", "travel", "maneka", "statute", "gopalan", "satwant", "public interest"],
       weight: 1,
     },
     {
       id: "counter",
       label: "Counter Anticipated",
-      promptHint: "Address the Union's urgency / public interest claim using post-decisional hearing.",
-      keywords: ["post-decisional", "public interest", "urgent", "urgency", "however", "balance", "10(5)"],
+      promptHint: "Anticipate the opposing party's strongest claim on urgency, secrecy under Sec. 10(5), or fundamental rights.",
+      keywords: ["post-decisional", "public interest", "urgent", "urgency", "however", "balance", "10(5)", "even if", "although"],
       weight: 1,
     },
   ],
@@ -614,7 +620,7 @@ export const manekaGandhiCase: LandmarkCase = {
   },
   proceeding: {
     templateId: "constitution_bench_art32",
-    recordStatus: "stub",
+    recordStatus: "widely-reported-citation-pending",
     docketReference: "Writ Petition under Article 32 (Docket No. TODO-verify against (1978) 1 SCC 248)",
     benchComposition: {
       label: "7-Judge Constitution Bench",
@@ -623,14 +629,14 @@ export const manekaGandhiCase: LandmarkCase = {
         "TODO-verify: Full 7-Justice roster and presiding CJI from AIR 1978 SC 597 / (1978) 1 SCC 248",
       ],
       verificationStatus: "TODO-verify",
-      verifyNote: "Exact Bench roster of 7 Justices and opinion-by-opinion authorship pending verification against official SCR/SCC report.",
+      verifyNote: "Official SCI judgment PDF URL is linked; exact 7-Justice roster and opinion-by-opinion authorship require pinpoint check.",
     },
     preHearing: {
-      filingMode: "Article 32 Writ Petition filed directly in the Supreme Court via Advocate-on-Record",
-      aorAndScrutinyNote: "Writ Petition challenging the July 1977 passport impounding order placed through Registry scrutiny.",
-      listingAndNoticeNote: "Listed for preliminary hearing; notice issued to the Union of India (Ministry of External Affairs / Passport Authority).",
-      pleadingsExchangeNote: "Union of India relied on Section 10(3)(c) & 10(5) of the Passports Act, 1967; Petitioner challenged arbitrary unreasoned seizure under Arts. 14, 19 & 21.",
-      benchConstitutionNote: "Referred under Article 145(3) to a 7-Judge Constitution Bench given the direct constitutional question over A.K. Gopalan (1950) vs. Articles 14, 19, and 21.",
+      filingMode: "Article 32 Writ Petition filed via Advocate-on-Record",
+      aorAndScrutinyNote: "Writ Petition challenging the July 1977 passport impounding order placed through Registry scrutiny (exact defects/dates TODO-verify).",
+      listingAndNoticeNote: "Listed for preliminary hearing; notice issued to the Union of India (dates TODO-verify).",
+      pleadingsExchangeNote: "Union of India relied on Section 10(3)(c) & 10(5) of the Passports Act, 1967; Petitioner challenged unreasoned seizure under Arts. 14, 19 & 21.",
+      benchConstitutionNote: "Constituted under Article 145(3) as a 7-Judge Constitution Bench given the substantial question revisiting A.K. Gopalan (1950).",
       todoVerifyItems: [
         "TODO-verify: Exact Writ Petition number, AoR names, filing/notice/counter-affidavit/rejoinder dates, and reference order.",
         "TODO-verify: Exact Supreme Court Rules, 1966 Order/Rule provisions invoked during 1977–1978.",
@@ -639,9 +645,9 @@ export const manekaGandhiCase: LandmarkCase = {
     filings: {
       synopsisTitle: "Maneka Gandhi — Writ Synopsis & List of Dates",
       listOfDatesSummary: [
-        { dateLabel: "July 1977", event: "Central Government impounded Maneka Gandhi's passport under Sec. 10(3)(c) without prior notice or reasons.", verificationStatus: "verified-summary" },
+        { dateLabel: "July 1977", event: "Central Government impounded Maneka Gandhi's passport under Sec. 10(3)(c) without prior notice or reasons.", verificationStatus: "widely-reported-citation-pending" },
         { dateLabel: "1977–1978 (TODO-verify exact dates)", event: "Writ Petition under Article 32 filed; pleadings exchanged; referred to 7-Judge Constitution Bench.", verificationStatus: "TODO-verify" },
-        { dateLabel: "1978 (TODO-verify exact pronouncement date)", event: "Judgment pronounced; Section 10(3)(c) upheld with natural justice read in and post-decisional hearing undertaking recorded.", verificationStatus: "TODO-verify" },
+        { dateLabel: "1978 (TODO-verify exact pronouncement date)", event: "7-Judge Bench pronounced judgment (citation AIR 1978 SC 597 / (1978) 1 SCC 248).", verificationStatus: "TODO-verify" },
       ],
       authoritiesCompilationIds: ["article21", "article19", "passports-act", "writ-petition", "gopalan", "passport"],
     },

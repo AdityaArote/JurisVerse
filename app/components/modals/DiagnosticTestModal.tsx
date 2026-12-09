@@ -101,7 +101,7 @@ export function DiagnosticTestModal({
                     const isCorrect = oIdx === q.correctIndex;
                     let cls =
                       "border-[rgba(239,234,224,0.14)] bg-[#1B1815] text-[#EFEAE0] hover:border-[#C2A26D]";
-                    if (submitted) {
+                    if (submitted && kind === "post") {
                       if (isCorrect) cls = "border-[#5f8d6b]/65 bg-[#152019] text-[#cfe3d3]";
                       else if (isSelected) cls = "border-[#b55a4a]/65 bg-[#221513] text-[#e6b8af]";
                       else cls = "border-[rgba(239,234,224,0.08)] bg-[#12100E] text-[#9A9286] opacity-60";
@@ -116,10 +116,10 @@ export function DiagnosticTestModal({
                         onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
                         className={`flex w-full items-center gap-2 rounded-[3px] border px-3 py-2 text-left text-xs transition ${cls}`}
                       >
-                        {submitted && isCorrect && (
+                        {submitted && kind === "post" && isCorrect && (
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#84b891]" />
                         )}
-                        {submitted && isSelected && !isCorrect && (
+                        {submitted && kind === "post" && isSelected && !isCorrect && (
                           <XCircle className="h-3.5 w-3.5 shrink-0 text-[#d98475]" />
                         )}
                         <span>{opt}</span>
@@ -127,9 +127,14 @@ export function DiagnosticTestModal({
                     );
                   })}
                 </div>
-                {submitted && (
+                {submitted && kind === "post" && (
                   <p className="mt-2.5 text-[11px] leading-relaxed text-[#9A9286]">
                     {q.rationale}
+                  </p>
+                )}
+                {submitted && kind === "pre" && (
+                  <p className="mt-2 text-[10px] text-[#9A9286] italic">
+                    Baseline response recorded — doctrinal answer key unlocks in Post-Test so cases stay unspoiled.
                   </p>
                 )}
               </div>

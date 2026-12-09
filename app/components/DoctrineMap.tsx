@@ -25,6 +25,7 @@ const SCOPE_TABS: { id: MapScope; label: string }[] = [
 interface DoctrineMapProps {
   masteredConcepts: ConceptTag[];
   completedCases: Partial<Record<CaseSlug, CaseCompletionRecord>>;
+  unsealedSlugs?: CaseSlug[];
   initialScope?: MapScope;
   lockScope?: boolean;
   sealRulingDetails?: boolean;
@@ -33,12 +34,20 @@ interface DoctrineMapProps {
 export function DoctrineMap({
   masteredConcepts,
   completedCases,
+  unsealedSlugs,
   initialScope = "all",
   lockScope = false,
   sealRulingDetails = false,
 }: DoctrineMapProps) {
   const [scope, setScope] = useState<MapScope>(initialScope);
   const [selectedId, setSelectedId] = useState<string>("maneka");
+
+  const isCaseRevealed = (slug?: CaseSlug): boolean => {
+    if (!slug) return true;
+    if (sealRulingDetails) return false;
+    if (unsealedSlugs) return unsealedSlugs.includes(slug);
+    return Boolean(completedCases[slug]?.masteryAchieved);
+  };
 
   const isNodeUnlocked = (node: DoctrineNode): boolean => {
     if (node.isHistoricalAnchor) {
@@ -60,8 +69,13 @@ export function DoctrineMap({
 
   const selectedNode =
     DOCTRINE_NODES.find((n) => n.id === selectedId) || DOCTRINE_NODES[1];
+  const selectedNodeSealed = Boolean(
+    selectedNode.caseSlug && !isCaseRevealed(selectedNode.caseSlug)
+  );
   const unlockedCount = DOCTRINE_NODES.filter(isNodeUnlocked).length;
   const activeAnalysis = scope !== "all" ? CASE_DOCTRINE_ANALYSES[scope] : null;
+  const activeScopeSealed =
+    scope !== "all" ? !isCaseRevealed(scope) : false;
   const activeCaseMastered =
     scope !== "all"
       ? Boolean(completedCases[scope]?.masteryAchieved) ||
@@ -164,6 +178,8 @@ export function DoctrineMap({
                       : "#C2A26D";
                   const midX = (from.x + to.x) / 2;
                   const midY = (from.y + to.y) / 2;
+                  const edgeRevealed = isCaseRevealed(to.caseSlug);
+                  const displayEdgeLabel = edgeRevealed ? edge.label : "Argue to Unseal";
                   return (
                     <g key={`${edge.from}-${edge.to}`}>
                       <line
@@ -192,7 +208,7 @@ export function DoctrineMap({
                         fontSize="8.5"
                         fontFamily="monospace"
                       >
-                        {edge.label}
+                        {displayEdgeLabel}
                       </text>
                     </g>
                   );
@@ -267,7 +283,9 @@ export function DoctrineMap({
                 </h4>
               </div>
               <p className="text-xs leading-relaxed text-[#9A9286]">
-                {selectedNode.summary}
+                {selectedNodeSealed
+                  ? "Ruling summary sealed until you pronounce judgment in Phase F (enter the case to argue and unseal the doctrinal shift)."
+                  : selectedNode.summary}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {selectedNode.concepts.map((c) => {
@@ -381,12 +399,12 @@ export function DoctrineMap({
                           x2="615"
                           y2={yPos}
                           stroke={
-                            sealRulingDetails
+                            activeScopeSealed
                               ? "rgba(239,234,224,0.18)"
                               : "#C2A26D"
                           }
                           strokeWidth="1.6"
-                          strokeDasharray={sealRulingDetails ? "4 4" : undefined}
+                          strokeDasharray={activeScopeSealed ? "4 4" : undefined}
                         />
                       )}
                     </g>
@@ -414,11 +432,11 @@ export function DoctrineMap({
                       <text
                         x="34"
                         y={yPos + 17}
-                        fill={ant.relation === "overruled" ? "#e6b8af" : "#C2A26D"}
+                        fill={!activeScopeSealed && ant.relation === "overruled" ? "#e6b8af" : "#C2A26D"}
                         fontSize="8.5"
                         fontFamily="monospace"
                       >
-                        {ant.year} · {ant.relation.toUpperCase()}
+                        {ant.year} · {activeScopeSealed ? "ANTECEDENT" : ant.relation.toUpperCase()}
                       </text>
                       <text
                         x="34"
@@ -451,8 +469,8 @@ export function DoctrineMap({
                   fontFamily="monospace"
                 >
                   {activeAnalysis.year} ·{" "}
-                  {sealRulingDetails
-                    ? "SEALED PENDING ARGUE"
+                  {activeScopeSealed
+                    ? "SEALED PENDING PRONOUNCEMENT"
                     : activeCaseMastered
                     ? "MASTERED"
                     : "LANDMARK SHIFT"}
@@ -496,7 +514,7 @@ export function DoctrineMap({
                         fontSize="8.5"
                         fontFamily="monospace"
                       >
-                        {prog.year} · {sealRulingDetails ? "SEALED" : "PROGENY"}
+                        {prog.year} · {activeScopeSealed ? "SEALED" : "PROGENY"}
                       </text>
                       <text
                         x="626"
@@ -504,8 +522,8 @@ export function DoctrineMap({
                         fill="#EFEAE0"
                         fontSize="11"
                       >
-                        {sealRulingDetails
-                          ? "Complete Stage 4 to unlock"
+                        {activeScopeSealed
+                          ? "Complete Phase F to unlock"
                           : prog.name.slice(0, 29)}
                       </text>
                     </g>
@@ -534,12 +552,14 @@ export function DoctrineMap({
                       </span>
                       <span
                         className={`rounded-[2px] px-1.5 py-0.5 font-mono-citation text-[8.5px] ${
-                          ant.relation === "overruled"
+                          !activeScopeSealed && ant.relation === "overruled"
                             ? "bg-[#221513] text-[#e6b8af]"
                             : "bg-[#1B1815] text-[#C2A26D]"
                         }`}
                       >
-                        {ant.relation}
+                        {activeScopeSealed && ant.relation === "overruled"
+                          ? "contended"
+                          : ant.relation}
                       </span>
                     </div>
                     <p className="mt-1.5 text-[11px] leading-relaxed text-[#9A9286]">
@@ -555,11 +575,11 @@ export function DoctrineMap({
               <div className="font-mono-citation text-[10px] text-[#C2A26D]">
                 2. The Turning Point ({activeAnalysis.year})
               </div>
-              {sealRulingDetails ? (
+              {activeScopeSealed ? (
                 <div className="mt-4 flex flex-col items-center justify-center py-8 text-center">
                   <Lock className="h-6 w-6 text-[#C2A26D]" />
                   <p className="mt-2 text-xs leading-relaxed text-[#9A9286]">
-                    Ruling shift &amp; progeny remain sealed until you commit to a prediction (Stage 3) and persuade the Bench (Stage 4).
+                    Ruling shift &amp; progeny remain sealed until you commit to a prediction and complete Open-Court Pronouncement (Phase F).
                   </p>
                 </div>
               ) : (
@@ -587,11 +607,11 @@ export function DoctrineMap({
               <div className="font-mono-citation text-[10px] text-[#C2A26D]">
                 3. Downstream Progeny &amp; Impact
               </div>
-              {sealRulingDetails ? (
+              {activeScopeSealed ? (
                 <div className="mt-4 flex flex-col items-center justify-center py-8 text-center">
                   <Lock className="h-6 w-6 text-[#9A9286]" />
                   <p className="mt-2 text-xs leading-relaxed text-[#9A9286]">
-                    Downstream cases &amp; statutes unlock once the Bench delivers its ruling in Stage 4.
+                    Downstream cases &amp; statutes unlock at Open-Court Pronouncement (Phase F).
                   </p>
                 </div>
               ) : (
@@ -617,7 +637,7 @@ export function DoctrineMap({
           {/* Concept Mastery Strip + Cross-Case Thread + CTA */}
           <div className="flex flex-col justify-between gap-4 rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4 sm:flex-row sm:items-center">
             <div className="space-y-2">
-              {!sealRulingDetails && (
+              {!activeScopeSealed && (
                 <p className="text-xs leading-relaxed text-[#EFEAE0]/90">
                   <strong className="font-medium text-[#C2A26D]">
                     Cross-Case Constitutional Thread:

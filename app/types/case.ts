@@ -17,6 +17,11 @@ export type CameraPreset =
 
 export type RoleType = "petitioner" | "state" | "judge";
 
+export type SourceVerificationLevel =
+  | "verified-primary"
+  | "widely-reported-citation-pending"
+  | "TODO-verify";
+
 export type ProceedingTemplateId =
   | "constitution_bench_art32"
   | "pil_writ_art32"
@@ -59,6 +64,7 @@ export interface PrimaryExhibit {
   sourceLabel: string;
   sourceLocator: string;
   sourceUrl: string;
+  sourceStatus?: SourceVerificationLevel;
   postPronouncementOnly?: boolean;
 }
 
@@ -235,7 +241,7 @@ export interface CaseOpinionEntry {
   stance: "majority" | "concurring" | "dissenting" | "unanimous";
   voteLabel?: string;
   summary: string;
-  verificationStatus: "verified-summary" | "TODO-verify";
+  verificationStatus: SourceVerificationLevel;
   verifyNote?: string;
 }
 
@@ -243,19 +249,19 @@ export interface CaseAppearanceRecord {
   side: "petitioner" | "respondent" | "intervener";
   partyLabel: string;
   counselSummary: string;
-  verificationStatus: "verified-summary" | "TODO-verify";
+  verificationStatus: SourceVerificationLevel;
   verifyNote?: string;
 }
 
 export interface CaseProceedingData {
   templateId: ProceedingTemplateId;
-  recordStatus?: "stub" | "verified-partial";
+  recordStatus?: "stub" | "widely-reported-citation-pending";
   docketReference: string;
   benchComposition: {
     label: string;
-    constitutionalProvision: string;
+    constitutionalProvision?: string;
     justices: string[];
-    verificationStatus: "verified-partial" | "TODO-verify";
+    verificationStatus: SourceVerificationLevel;
     verifyNote?: string;
   };
   preHearing: {
@@ -271,7 +277,7 @@ export interface CaseProceedingData {
     listOfDatesSummary: {
       dateLabel: string;
       event: string;
-      verificationStatus: "verified-summary" | "TODO-verify";
+      verificationStatus: SourceVerificationLevel;
     }[];
     authoritiesCompilationIds: string[];
   };
@@ -409,6 +415,10 @@ export interface CaseSessionProgress {
   writtenArgument: string;
   rubricGrade: RubricGradeResult | null;
   decorumResult: DecorumScoreResult | null;
+  framedIssues: string[];
+  compiledAuthorityIds: string[];
+  interruptionYielded: boolean;
+  oralSubmissions: Partial<Record<string, string>>;
   judgeOpinionDraft: string;
   judgeVote: JudgeVoteChoice | null;
   benchConferred: boolean;
