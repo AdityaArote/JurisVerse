@@ -35,15 +35,11 @@ export interface HearingEventPayload {
   cardId?: string;
 }
 
-export function deriveJudgeMood(
-  score: number,
-  threshold: number,
-  evaluatedAtJudgment = false
-): JudgeMood {
-  if (evaluatedAtJudgment && score < threshold) return "unpersuaded";
+export function deriveJudgeMood(score: number): JudgeMood {
   if (score >= 75) return "persuaded";
   if (score >= 58) return "inclined";
-  if (score >= 42) return "attentive";
+  if (score >= 44) return "attentive";
+  if (score >= 30) return "probing";
   return "sceptical";
 }
 
@@ -115,7 +111,7 @@ interface HearingStoreState {
   activeQuestionIndex: number;
   submissions: string[];
   citedPrecedents: string[];
-  persuasionScore: number;
+  benchReactionScore: number;
   judgeMood: JudgeMood;
   authorityPicks: Record<string, AuthorityPickRecord>;
   benchFeedback: string | null;
@@ -135,10 +131,10 @@ interface HearingStoreState {
   // Legacy & shared director compatibility
   dispatchEvent: (action: HearingEventPayload) => void;
   jumpToPhase: (phase: HearingPhaseState) => void;
-  adjustPersuasion: (delta: number, feedback?: string) => void;
+  adjustBenchReaction: (delta: number, feedback?: string) => void;
   syncAuthorityPicks: (
     picks: Record<string, AuthorityPickRecord>,
-    persuasionScore: number
+    benchReactionScore: number
   ) => void;
   tickTimer: (deltaSec: number) => void;
   selectShot: (shotId: ShotId, manual?: boolean) => void;
@@ -163,13 +159,12 @@ function computePhasePresentation(
   caseItem: LandmarkCase | null,
   caseData: HearingCaseData | null,
   questionIndex: number,
-  persuasionScore: number,
-  learningMode: LearningMode,
+  benchReactionScore: number,
+  _learningMode: LearningMode,
   role: RoleType
 ) {
   const legacyState = mapPhaseToLegacyHearingState(phaseSpec.id);
   const spec = HEARING_STATE_SPECS[legacyState];
-  const threshold = learningMode === "moot" ? 60 : 48;
 
   let speakerLabel = phaseSpec.whoSpeaks;
   let subtitleText = phaseSpec.allowedActionsByRole[role].rolePrompt;
@@ -202,11 +197,7 @@ function computePhasePresentation(
         ? "Judgment reserved: review co-judge seats (sealed), record your provisional vote, and author your reasoned opinion before pronouncement."
         : "Oral arguments concluded. Judgment is reserved in chambers pending open-court pronouncement.";
   } else if (phaseSpec.id === "F1_OPEN_COURT_PRONOUNCEMENT") {
-    if (persuasionScore < threshold && role !== "judge") {
-      speakerLabel = "Hon’ble Bench (Preliminary Reservation)";
-      subtitleText =
-        "Bench notes gaps in your authorities or rubric — Phase 3 removes the lock; for now press Pronounce to review or strengthen authorities.";
-    } else if (caseData) {
+    if (caseData) {
       speakerLabel = "Hon’ble Bench (Open-Court Pronouncement)";
       subtitleText = caseData.judgment.headlineSummary;
     }
@@ -230,11 +221,7 @@ function computePhasePresentation(
     timerActive: isTimedTurn,
     activeShotId: cameraShot,
     interruptionActive,
-    judgeMood: deriveJudgeMood(
-      persuasionScore,
-      threshold,
-      phaseSpec.id === "F1_OPEN_COURT_PRONOUNCEMENT"
-    ),
+    judgeMood: deriveJudgeMood(benchReactionScore),
   };
 }
 
@@ -269,7 +256,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
   activeQuestionIndex: 0,
   submissions: [],
   citedPrecedents: [],
-  persuasionScore: 50,
+  benchReactionScore: 55,
   judgeMood: "attentive",
   authorityPicks: {},
   benchFeedback: null,
@@ -284,7 +271,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
     const firstPhase = phases[0];
     const clocks = computeInitialClocks(mode);
     const base = firstPhase
-      ? computePhasePresentation(firstPhase, item, data, 0, 50, mode, get().activeRole)
+      ? computePhasePresentation(firstPhase, item, data, 0, 55, mode, get().activeRole)
       : null;
 
     set({
@@ -300,7 +287,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       activeQuestionIndex: 0,
       submissions: [],
       citedPrecedents: [],
-      persuasionScore: 50,
+      benchReactionScore: 55,
       authorityPicks: {},
       benchFeedback: null,
       interruptionActive: false,
@@ -321,7 +308,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       state.caseItem,
       state.caseData,
       state.activeQuestionIndex,
-      state.persuasionScore,
+      state.benchReactionScore,
       state.learningMode,
       role
     );
@@ -330,17 +317,12 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
 
   setLearningMode: (mode) => {
     const state = get();
-    const threshold = mode === "moot" ? 60 : 48;
     const clocks = computeInitialClocks(mode);
     set({
       learningMode: mode,
       petitionerClockSec: Math.min(state.petitionerClockSec, clocks.petitionerClockSec),
       respondentClockSec: Math.min(state.respondentClockSec, clocks.respondentClockSec),
-      judgeMood: deriveJudgeMood(
-        state.persuasionScore,
-        threshold,
-        state.currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT"
-      ),
+      judgeMood: deriveJudgeMood(state.benchReactionScore),
     });
   },
 
@@ -354,7 +336,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       state.caseItem,
       state.caseData,
       state.activeQuestionIndex,
-      state.persuasionScore,
+      state.benchReactionScore,
       state.learningMode,
       state.activeRole
     );
@@ -376,7 +358,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       state.caseItem,
       state.caseData,
       state.activeQuestionIndex,
-      state.persuasionScore,
+      state.benchReactionScore,
       state.learningMode,
       state.activeRole
     );
@@ -396,7 +378,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       state.caseItem,
       state.caseData,
       0,
-      50,
+      55,
       state.learningMode,
       state.activeRole
     );
@@ -409,7 +391,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       activeQuestionIndex: 0,
       submissions: [],
       citedPrecedents: [],
-      persuasionScore: 50,
+      benchReactionScore: 55,
       authorityPicks: {},
       benchFeedback: null,
       interruptionActive: false,
@@ -476,32 +458,21 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
     });
   },
 
-  adjustPersuasion: (delta, feedback) => {
+  adjustBenchReaction: (delta, feedback) => {
     const state = get();
-    const nextScore = Math.max(0, Math.min(100, state.persuasionScore + delta));
-    const threshold = state.learningMode === "moot" ? 60 : 48;
+    const nextScore = Math.max(0, Math.min(100, state.benchReactionScore + delta));
     set({
-      persuasionScore: nextScore,
-      judgeMood: deriveJudgeMood(
-        nextScore,
-        threshold,
-        state.currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT"
-      ),
+      benchReactionScore: nextScore,
+      judgeMood: deriveJudgeMood(nextScore),
       benchFeedback: feedback ?? state.benchFeedback,
     });
   },
 
-  syncAuthorityPicks: (picks, persuasionScore) => {
-    const state = get();
-    const threshold = state.learningMode === "moot" ? 60 : 48;
+  syncAuthorityPicks: (picks, benchReactionScore) => {
     set({
       authorityPicks: picks,
-      persuasionScore,
-      judgeMood: deriveJudgeMood(
-        persuasionScore,
-        threshold,
-        state.currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT"
-      ),
+      benchReactionScore,
+      judgeMood: deriveJudgeMood(benchReactionScore),
     });
   },
 
@@ -532,20 +503,9 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
 
   dispatchEvent: ({ type, text, cardId }) => {
     const state = get();
-    const threshold = state.learningMode === "moot" ? 60 : 48;
 
     if (type === "RESET_HEARING") {
       get().resetProceeding();
-      return;
-    }
-
-    if (type === "REVISE_ARGUMENTS") {
-      get().jumpToProceedingPhase("D2_BENCH_INTERRUPTIONS");
-      set({
-        activeQuestionIndex: 0,
-        benchFeedback:
-          "Bench grants leave to re-argue: strengthen your authority cards and written submission.",
-      });
       return;
     }
 
@@ -561,7 +521,7 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
       const isCorrect = cardId === ch.bestId;
       const pickedCard = ch.hand.find((c) => c.id === cardId);
       const delta = isCorrect ? 14 : state.learningMode === "moot" ? -14 : -8;
-      const nextScore = Math.max(0, Math.min(100, state.persuasionScore + delta));
+      const nextScore = Math.max(0, Math.min(100, state.benchReactionScore + delta));
       const feedback =
         ch.why[cardId] ||
         (isCorrect ? "Sound authority!" : "Reconsider why this authority falls short.");
@@ -571,8 +531,8 @@ export const useHearingStore = create<HearingStoreState>((set, get) => ({
           : state.citedPrecedents;
 
       set({
-        persuasionScore: nextScore,
-        judgeMood: deriveJudgeMood(nextScore, threshold),
+        benchReactionScore: nextScore,
+        judgeMood: deriveJudgeMood(nextScore),
         authorityPicks: {
           ...state.authorityPicks,
           [ch.id]: { cardId, isCorrect },

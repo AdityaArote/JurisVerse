@@ -42,6 +42,8 @@ export function DossierModal({
   const completedCount = Object.values(profile.completedCases).filter(
     (c) => c?.masteryAchieved
   ).length;
+  const totalCasesFinished = Object.keys(profile.completedCases).length;
+  const postTestAvailable = totalCasesFinished >= CASE_LIST.length;
 
   const a = profile.analytics;
   const accuracy =
@@ -159,13 +161,25 @@ export function DossierModal({
               </GradientButton>
               <button
                 type="button"
+                disabled={Boolean(a.preTest) && !postTestAvailable}
                 onClick={() => {
                   onClose();
                   onOpenDiagnostic(a.preTest ? "post" : "pre");
                 }}
-                className="rounded-[2px] border border-[rgba(239,234,224,0.2)] px-2.5 py-1 font-mono-citation text-[9px] text-[#EFEAE0] hover:border-[#C2A26D]"
+                title={
+                  a.preTest && !postTestAvailable
+                    ? `Complete all ${CASE_LIST.length} cases before taking the Outcome Post-Test (${totalCasesFinished}/${CASE_LIST.length})`
+                    : undefined
+                }
+                className="rounded-[2px] border border-[rgba(239,234,224,0.2)] px-2.5 py-1 font-mono-citation text-[9px] text-[#EFEAE0] hover:border-[#C2A26D] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {a.preTest ? (a.postTest ? "Retake Post-Test" : "Take Post-Test") : "Take Pre-Test"}
+                {a.preTest
+                  ? a.postTest
+                    ? "Retake Post-Test"
+                    : postTestAvailable
+                    ? "Take Post-Test"
+                    : `Post-Test Locked (${totalCasesFinished}/${CASE_LIST.length})`
+                  : "Take Pre-Test"}
               </button>
             </div>
           </div>

@@ -226,6 +226,7 @@ export const DOCTRINE_EDGES: DoctrineEdge[] = [
 
 export interface DiagnosticQuestion {
   id: string;
+  coveredCaseSlug: CaseSlug;
   prompt: string;
   options: string[];
   correctIndex: number;
@@ -236,6 +237,7 @@ export interface DiagnosticQuestion {
 export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   {
     id: "diag-1",
+    coveredCaseSlug: "maneka",
     prompt:
       "If Parliament passes a statute authorizing detention without telling the citizen why or letting them respond, how does Article 21 apply today?",
     options: [
@@ -250,6 +252,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: "diag-2",
+    coveredCaseSlug: "kesavananda",
     prompt:
       "Suppose Parliament passes a constitutional amendment under Article 368 abolishing judicial review over all Fundamental Rights. What is the constitutional position?",
     options: [
@@ -264,6 +267,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: "diag-3",
+    coveredCaseSlug: "ratlam",
     prompt:
       "A municipal council leaves raw sewage flowing beside homes, arguing its budget has no surplus funds for drains. How should a court respond?",
     options: [
@@ -278,6 +282,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: "diag-4",
+    coveredCaseSlug: "vishaka",
     prompt:
       "When a fundamental right is violated in an area where Parliament has not yet enacted a specific statute, can the Supreme Court frame enforceable interim rules?",
     options: [
@@ -292,6 +297,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: "diag-5",
+    coveredCaseSlug: "maneka",
     prompt:
       "An authority must act urgently to stop a suspect from fleeing abroad with forged papers, so prior notice would defeat the order. What does natural justice require?",
     options: [
@@ -306,6 +312,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: "diag-6",
+    coveredCaseSlug: "ratlam",
     prompt:
       "Under India's updated criminal procedure code (BNSS, effective 1 July 2024), which section carries forward Section 133 CrPC's magistrate power against public nuisance?",
     options: [
@@ -331,6 +338,7 @@ export interface DoctrineProgeny {
   name: string;
   year: number | string;
   impact: string;
+  linkedCaseSlug?: CaseSlug;
 }
 
 export interface CaseDoctrineAnalysis {
@@ -347,6 +355,7 @@ export interface CaseDoctrineAnalysis {
   };
   progeny: DoctrineProgeny[];
   crossCaseLink: string;
+  crossCaseDeps: CaseSlug[];
 }
 
 export const CASE_DOCTRINE_ANALYSES: Record<CaseSlug, CaseDoctrineAnalysis> = {
@@ -399,6 +408,7 @@ export const CASE_DOCTRINE_ANALYSES: Record<CaseSlug, CaseDoctrineAnalysis> = {
       {
         name: "Municipal Council, Ratlam v. Vardhichand",
         year: 1980,
+        linkedCaseSlug: "ratlam",
         impact: "Summary: Applied post-Maneka Article 21 human dignity to compel municipal sanitation.",
       },
       {
@@ -409,6 +419,7 @@ export const CASE_DOCTRINE_ANALYSES: Record<CaseSlug, CaseDoctrineAnalysis> = {
     ],
     crossCaseLink:
       "Connects directly forward to Ratlam (1980) and Vishaka (1997): once Maneka infused Article 21 with substantive dignity and fairness, later benches used Article 21 to enforce civic sanitation and workplace equality.",
+    crossCaseDeps: ["maneka", "ratlam", "vishaka"],
   },
   kesavananda: {
     slug: "kesavananda",
@@ -469,6 +480,7 @@ export const CASE_DOCTRINE_ANALYSES: Record<CaseSlug, CaseDoctrineAnalysis> = {
     ],
     crossCaseLink:
       "Anchors Maneka (1978) and Vishaka (1997): by preserving judicial review and constitutional supremacy as unamendable Basic Structure, Kesavananda secured the Court's institutional authority to protect Fundamental Rights.",
+    crossCaseDeps: ["kesavananda", "maneka", "vishaka"],
   },
   ratlam: {
     slug: "ratlam",
@@ -529,6 +541,7 @@ export const CASE_DOCTRINE_ANALYSES: Record<CaseSlug, CaseDoctrineAnalysis> = {
     ],
     crossCaseLink:
       "Bridges Maneka (1978) and Vishaka (1997): Ratlam translated Article 21 dignity from individual liberty against the Union into affirmative civic accountability via accessible Magistrate & PIL remedies.",
+    crossCaseDeps: ["maneka", "ratlam", "vishaka"],
   },
   vishaka: {
     slug: "vishaka",
@@ -589,6 +602,7 @@ export const CASE_DOCTRINE_ANALYSES: Record<CaseSlug, CaseDoctrineAnalysis> = {
     ],
     crossCaseLink:
       "Synthesizes Kesavananda (1973) and Maneka (1978): using Article 32/141 judicial review (Kesavananda) and interlocking Arts. 14, 19 & 21 dignity (Maneka), Vishaka forged enforceable equality rules until Parliament enacted the POSH Act.",
+    crossCaseDeps: ["kesavananda", "maneka", "vishaka"],
   },
 };
 

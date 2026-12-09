@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "verify:phase3": "NODE_PATH=./node_modules node --input-type=module -e \"import { createJiti } from './node_modules/jiti/lib/jiti.mjs'; const j = createJiti(import.meta.url, { alias: { '@': process.cwd() } }); await j.import('./scripts/verify_phase3.ts');\""
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.1",

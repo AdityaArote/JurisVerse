@@ -61,7 +61,7 @@ export const kesavanandaCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Article 368",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "amendments-24-25",
@@ -121,7 +121,7 @@ export const kesavanandaCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Preamble",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
   ],
   storyboard: [

@@ -76,7 +76,7 @@ export const vishakaCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Articles 32 & 141",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "art15-19-21",
@@ -91,7 +91,7 @@ export const vishakaCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Articles 14, 15, 19(1)(g) & 21",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "bhanwari-pil",
@@ -121,7 +121,7 @@ export const vishakaCase: LandmarkCase = {
       sourceLabel: "Parliament of India",
       sourceLocator: "Act 14 of 2013",
       sourceUrl: "https://www.indiacode.nic.in/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
       postPronouncementOnly: true,
     },
   ],

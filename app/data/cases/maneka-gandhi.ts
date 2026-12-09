@@ -61,7 +61,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Fact summary & submissions",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "article21",
@@ -76,7 +76,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Article 21",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "article19",
@@ -91,7 +91,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Article 19",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "passports-act",
@@ -106,7 +106,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Statutory provisions & Section 10",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "writ-petition",
@@ -121,7 +121,7 @@ export const manekaGandhiCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Petition & parties’ submissions",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "gopalan",

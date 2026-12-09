@@ -299,6 +299,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           onInterruptionDecision={(yielded) =>
             store.recordInterruptionChoice(caseItem.slug, yielded)
           }
+          onResetProceeding={() => store.recordInterruptionChoice(caseItem.slug, true)}
         />
 
         {/* Active Learning Stage Sheet */}
@@ -366,8 +367,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               plainEnglish={plainEnglish}
               prediction={progress.prediction}
               judgmentRevealed={progress.judgmentRevealed}
-              reArgueRequired={progress.reArgueRequired}
-              persuasionScore={progress.persuasionScore}
+              benchReactionScore={progress.benchReactionScore}
               selectedRole={progress.selectedRole}
               roleAnswerIndex={progress.roleAnswerIndex}
               authorityPicks={progress.authorityPicks}
@@ -381,6 +381,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               judgeOpinionDraft={progress.judgeOpinionDraft}
               judgeVote={progress.judgeVote}
               benchConferred={progress.benchConferred}
+              postRevealReflection={progress.postRevealReflection}
               onAnswerRole={(optIdx, ok) => store.answerRoleQuestion(caseItem.slug, optIdx, ok)}
               onPickAuthority={(chId, cardId, ok) =>
                 store.recordAuthorityPick(caseItem.slug, chId, cardId, ok)
@@ -396,9 +397,13 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               onSaveJudgeVoteAndDraft={(vote, draft) =>
                 store.saveJudgeVoteAndDraft(caseItem.slug, vote, draft)
               }
+              onSavePostRevealReflection={(txt) =>
+                store.savePostRevealReflection(caseItem.slug, txt)
+              }
               onAttemptReveal={() => store.attemptJudgmentReveal(caseItem.slug)}
               onFocusCamera={handlePresetFocus}
               onBackToPredict={() => switchStage("arguments")}
+              onOpenDoctrineMap={() => setDoctrineOpen(true)}
               onContinue={() => switchStage("quiz")}
             />
           )}
@@ -417,6 +422,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               writtenArgument={progress.writtenArgument}
               rubricGrade={progress.rubricGrade}
               postTestDone={Boolean(store.profile.analytics.postTest)}
+              allCasesCompleted={Object.keys(store.profile.completedCases).length >= 4}
               onInitAssessment={(ids) => store.initCaseAssessment(caseItem.slug, ids)}
               onAnswerQuestion={(qId, rec) =>
                 store.answerAssessmentQuestion(caseItem.slug, qId, rec)
@@ -512,6 +518,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
           kind={diagnosticKind}
           onClose={() => setDiagnosticKind(null)}
           existingPre={store.profile.analytics.preTest}
+          completedCases={store.profile.completedCases}
           onSubmit={store.submitDiagnosticTest}
         />
       )}

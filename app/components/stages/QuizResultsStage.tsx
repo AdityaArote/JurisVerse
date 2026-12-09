@@ -38,6 +38,7 @@ interface QuizResultsStageProps {
   writtenArgument: string;
   rubricGrade: RubricGradeResult | null;
   postTestDone: boolean;
+  allCasesCompleted?: boolean;
   onInitAssessment: (allQuestionIds: string[]) => void;
   onAnswerQuestion: (questionId: string, record: AssessmentAnswerRecord) => void;
   onCompleteAssessment: () => void;
@@ -65,6 +66,7 @@ export function QuizResultsStage({
   writtenArgument,
   rubricGrade,
   postTestDone,
+  allCasesCompleted = false,
   onInitAssessment,
   onAnswerQuestion,
   onCompleteAssessment,
@@ -598,13 +600,13 @@ export function QuizResultsStage({
               <Layers className="h-3.5 w-3.5 text-[#C8A96A]" /> Open Chambers Review
             </GradientButton>
 
-            {!postTestDone && (
+            {!postTestDone && allCasesCompleted && (
               <button
                 type="button"
                 onClick={onOpenPostTest}
                 className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(239,234,224,0.25)] bg-[#12100E] px-5 py-2.5 text-xs font-medium text-[#EFEAE0] transition hover:border-[#C2A26D]"
               >
-                <ClipboardCheck className="h-3.5 w-3.5 text-[#C2A26D]" /> Take Post-Test
+                <ClipboardCheck className="h-3.5 w-3.5 text-[#C2A26D]" /> Take Outcome Post-Test
               </button>
             )}
 

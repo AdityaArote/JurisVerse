@@ -31,7 +31,6 @@ export type HearingActionType =
   | "RESPOND_BENCH"
   | "PROCEED_DELIBERATION"
   | "DELIVER_JUDGMENT"
-  | "REVISE_ARGUMENTS"
   | "VIEW_SCORECARD"
   | "RESET_HEARING";
 
@@ -192,10 +191,10 @@ export const HEARING_STATE_SPECS: Record<HearingPhaseState, HearingStateSpec> = 
     activeSpeaker: "JUDGE_BENCH",
     speakerLabel: "Constitution Bench",
     cameraShot: "gallery_reverse",
-    allowedActions: ["DELIVER_JUDGMENT", "REVISE_ARGUMENTS", "ADVANCE"],
+    allowedActions: ["DELIVER_JUDGMENT", "ADVANCE"],
     sfxCue: "deliberation_murmur",
     subtitleTemplate:
-      "Hearings concluded. The Bench weighs whether your authorities and submission persuaded the Court.",
+      "Oral hearings concluded. Judgment is reserved in chambers for open-court pronouncement.",
     timerSec: 10,
     nextState: "JUDGMENT",
   },
@@ -205,7 +204,7 @@ export const HEARING_STATE_SPECS: Record<HearingPhaseState, HearingStateSpec> = 
     activeSpeaker: "CHIEF_JUSTICE",
     speakerLabel: "Chief Justice of India",
     cameraShot: "judgment_wide",
-    allowedActions: ["VIEW_SCORECARD", "REVISE_ARGUMENTS", "ADVANCE"],
+    allowedActions: ["VIEW_SCORECARD", "ADVANCE"],
     sfxCue: "judgment_swell",
     subtitleTemplate: "{{JUDGMENT_HEADLINE}}",
     timerSec: 20,

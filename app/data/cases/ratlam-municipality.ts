@@ -70,7 +70,7 @@ export const ratlamCase: LandmarkCase = {
       sourceLabel: "Code of Criminal Procedure, 1973",
       sourceLocator: "Sec. 133 CrPC (1973)",
       sourceUrl: "https://www.indiacode.nic.in/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "municipal-act",
@@ -115,7 +115,7 @@ export const ratlamCase: LandmarkCase = {
       sourceLabel: "Constitution of India",
       sourceLocator: "Articles 21 & 47",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
-      sourceStatus: "verified-primary",
+      sourceStatus: "widely-reported-citation-pending",
     },
     {
       id: "timebound-scheme",

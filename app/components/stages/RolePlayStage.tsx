@@ -40,8 +40,7 @@ interface RolePlayStageProps {
   plainEnglish: boolean;
   prediction: PredictionRecord | null;
   judgmentRevealed: boolean;
-  reArgueRequired: boolean;
-  persuasionScore: number;
+  benchReactionScore: number;
   selectedRole: RoleType | null;
   roleAnswerIndex: number | null;
   authorityPicks: Record<string, AuthorityPickRecord>;
@@ -55,6 +54,7 @@ interface RolePlayStageProps {
   judgeOpinionDraft: string;
   judgeVote: JudgeVoteChoice | null;
   benchConferred: boolean;
+  postRevealReflection: string;
   onAnswerRole: (optionIndex: number, isCorrect: boolean) => void;
   onPickAuthority: (challengeId: string, cardId: string, isCorrect: boolean) => void;
   onWriteArgument: (text: string) => void;
@@ -64,9 +64,11 @@ interface RolePlayStageProps {
   onSaveOralTurnSubmission: (phaseId: string, text: string) => void;
   onSaveDecorumResult: (result: DecorumScoreResult) => void;
   onSaveJudgeVoteAndDraft: (vote: JudgeVoteChoice, draft: string) => void;
-  onAttemptReveal: () => boolean;
+  onSavePostRevealReflection: (text: string) => void;
+  onAttemptReveal: () => boolean | void;
   onFocusCamera: (preset: CameraPreset) => void;
   onBackToPredict: () => void;
+  onOpenDoctrineMap: () => void;
   onContinue: () => void;
 }
 
@@ -76,8 +78,7 @@ export function RolePlayStage({
   plainEnglish,
   prediction,
   judgmentRevealed,
-  reArgueRequired,
-  persuasionScore,
+  benchReactionScore,
   selectedRole,
   roleAnswerIndex,
   authorityPicks,
@@ -91,6 +92,7 @@ export function RolePlayStage({
   judgeOpinionDraft,
   judgeVote,
   benchConferred,
+  postRevealReflection,
   onAnswerRole,
   onPickAuthority,
   onWriteArgument,
@@ -100,9 +102,11 @@ export function RolePlayStage({
   onSaveOralTurnSubmission,
   onSaveDecorumResult,
   onSaveJudgeVoteAndDraft,
+  onSavePostRevealReflection,
   onAttemptReveal,
   onFocusCamera,
   onBackToPredict,
+  onOpenDoctrineMap,
   onContinue,
 }: RolePlayStageProps) {
   const [grading, setGrading] = useState(false);
@@ -139,7 +143,6 @@ export function RolePlayStage({
   const currentPick = activeChallenge
     ? authorityPicks[activeChallenge.id]
     : undefined;
-  const threshold = mode === "moot" ? 60 : 48;
   const showPlain = mode === "learn" && plainEnglish;
 
   // Enforce Phase B3 pre-judgment authority rule: never expose post-judgment statutes (e.g., POSH Act 2013 or BNSS)
@@ -225,7 +228,7 @@ export function RolePlayStage({
     const isCorrect = cardId === activeChallenge.bestId;
     onPickAuthority(activeChallenge.id, cardId, isCorrect);
     const delta = isCorrect ? 14 : mode === "moot" ? -14 : -8;
-    const nextScore = Math.max(0, Math.min(100, persuasionScore + delta));
+    const nextScore = Math.max(0, Math.min(100, benchReactionScore + delta));
     syncAuthorityPicks(
       { ...authorityPicks, [activeChallenge.id]: { cardId, isCorrect } },
       nextScore
@@ -250,11 +253,14 @@ export function RolePlayStage({
         ? petitionerClockSec > 0
         : true;
 
+    const effectiveYielded =
+      useHearingStore.getState().interruptionYielded && interruptionYielded;
+
     const evaluated = scoreCourtroomDecorum({
       role: lockedRole,
       combinedSubmissions: combined,
       askedQuestionText: `${activeRole.benchQuestion} ${activeChallenge?.questionSummary || ""}`,
-      interruptionYielded,
+      interruptionYielded: effectiveYielded,
       withinTimeLimit: clockOk,
     });
     onSaveDecorumResult(evaluated);
@@ -262,20 +268,31 @@ export function RolePlayStage({
   };
 
   const handleAdvanceStep = () => {
-    if (currentPhaseId === "D2_BENCH_INTERRUPTIONS" && !decorumResult) {
+    if (currentPhaseId === "D2_BENCH_INTERRUPTIONS") {
       handleEvaluateDecorum();
     }
     if (currentPhaseId === "E1_JUDGMENT_RESERVED") {
-      if (isCounsel && !decorumResult) {
+      if (isCounsel) {
         handleEvaluateDecorum();
       }
-      const ok = onAttemptReveal();
-      if (ok) {
-        onFocusCamera("bench");
-        jumpToProceedingPhase("F1_OPEN_COURT_PRONOUNCEMENT");
-      } else {
-        onFocusCamera("podium");
+      if (isJudge) {
+        const cleaned = opinionText.trim();
+        if (
+          cleaned.length < 30 &&
+          (!benchConferred || judgeOpinionDraft.trim().length < 30)
+        ) {
+          return;
+        }
+        if (
+          cleaned.length >= 30 &&
+          (!benchConferred || cleaned !== judgeOpinionDraft || voteDraft !== judgeVote)
+        ) {
+          onSaveJudgeVoteAndDraft(voteDraft, cleaned);
+        }
       }
+      onAttemptReveal();
+      onFocusCamera("bench");
+      jumpToProceedingPhase("F1_OPEN_COURT_PRONOUNCEMENT");
       return;
     }
     advanceProceedingPhase();
@@ -325,11 +342,48 @@ export function RolePlayStage({
       );
     }
     if (currentPhaseId === "E1_JUDGMENT_RESERVED") {
-      if (isJudge) return benchConferred && judgeOpinionDraft.trim().length >= 30;
+      if (isJudge) {
+        return (
+          opinionText.trim().length >= 30 ||
+          (benchConferred && judgeOpinionDraft.trim().length >= 30)
+        );
+      }
       return true;
     }
     return true;
   })();
+
+  const sourcedOpinions = caseItem.proceeding.opinions.filter(
+    (op) =>
+      op.verificationStatus !== "TODO-verify" &&
+      !op.author.includes("TODO-verify") &&
+      !(op.voteLabel || "").includes("TODO-verify")
+  );
+  const opinionVoteLabels = {
+    allow: "Allow Petition / Challenge",
+    allow_in_part: "Allow in Part / Harmonize",
+    dismiss: "Dismiss Petition / Challenge",
+  } as const;
+  const totalChallengesCount = caseItem.authorityChallenges.length;
+  const correctAuthoritiesCount = Object.values(authorityPicks).filter(
+    (p) => p.isCorrect
+  ).length;
+  const pickedOralCount = Object.keys(authorityPicks).length;
+  const benchReactionBadge =
+    benchReactionScore >= 72
+      ? {
+          label: "Bench Reaction: Leaning In",
+          cls: "border-[#5f8d6b]/55 bg-[#152019] text-[#cfe3d3]",
+        }
+      : benchReactionScore >= 45
+      ? {
+          label: "Bench Reaction: Probing",
+          cls: "border-[#C2A26D]/50 bg-[#12100E] text-[#C2A26D]",
+        }
+      : {
+          label: "Bench Reaction: Sceptical",
+          cls: "border-[#b55a4a]/55 bg-[#221513] text-[#e6b8af]",
+        };
 
   const roleActionSpec = currentPhase.allowedActionsByRole[lockedRole];
 
@@ -365,18 +419,10 @@ export function RolePlayStage({
               </button>
             )}
           <span
-            className={`rounded-[3px] border px-3 py-1 font-mono-citation text-[10px] ${
-              persuasionScore >= threshold
-                ? "border-[#5f8d6b]/55 bg-[#152019] text-[#cfe3d3]"
-                : "border-[#C2A26D]/50 bg-[#12100E] text-[#C2A26D]"
-            }`}
+            className={`rounded-[3px] border px-3 py-1 font-mono-citation text-[10px] ${benchReactionBadge.cls}`}
+            title="Live Bench reaction to citations & responsiveness — never alters historical Court outcome."
           >
-            Bench Demeanor:{" "}
-            {persuasionScore >= 75
-              ? "Persuaded"
-              : persuasionScore >= threshold
-              ? "Inclined"
-              : "Sceptical"}
+            {benchReactionBadge.label}
           </span>
         </div>
       </div>
@@ -461,7 +507,10 @@ export function RolePlayStage({
                 <div className="rounded-[3px] border border-[rgba(194,162,109,0.35)] bg-[#1B1815] p-3">
                   <div className="flex flex-wrap items-center gap-2 font-mono-citation text-[10px] text-[#C2A26D]">
                     <span>Article 145(3) Constitution Bench Reference</span>
-                    <SourceStatusBadge status="verified-primary" customLabel="Verified · Art. 145(3) Text" />
+                    <SourceStatusBadge
+                      status="widely-reported-citation-pending"
+                      customLabel="Art. 145(3) Constitution Bench Threshold (Citation Pending)"
+                    />
                   </div>
                   <p className="mt-1 text-[#9A9286]">
                     {caseItem.proceeding.preHearing.benchConstitutionNote}
@@ -1196,130 +1245,480 @@ export function RolePlayStage({
                 E1 · Oral Hearing Concluded — Judgment Reserved (Curia Advisari Vult)
               </div>
               <p className="text-[#9A9286]">
-                All counsel submissions, Bench interruptions, rejoinders, and written IRAC filings are now closed. Decorum Score:{" "}
+                All counsel submissions, Bench interruptions, rejoinders, and written IRAC filings are now closed. Historical outcomes cannot be changed by counsel performance; proceed to Open-Court Pronouncement to compare your reasoning with what the Supreme Court held.
+              </p>
+              <p className="text-[#9A9286]">
+                Current Decorum Record:{" "}
                 <strong className="text-[#EFEAE0]">
-                  {decorumResult ? `${decorumResult.score}/${decorumResult.maxScore}` : "Will score upon Pronouncement"}
+                  {decorumResult ? `${decorumResult.score}/${decorumResult.maxScore}` : "Scored on Pronouncement"}
                 </strong>{" "}
                 · Written IRAC Rubric:{" "}
                 <strong className="text-[#EFEAE0]">
                   {rubricGrade ? `${rubricGrade.score}/${rubricGrade.maxScore}` : "Pending"}
                 </strong>
               </p>
-              {reArgueRequired && !judgmentRevealed && (
-                <div className="rounded-[3px] border border-[#b55a4a]/65 bg-[#221513] p-3 text-[#e6b8af]">
-                  <strong>Bench Observation (Phase 2 Temporary Threshold):</strong> Persuasion score ({persuasionScore}/100) is below {threshold}. Strengthen your D2 Authority Cards or B2 Written IRAC Submission (Phase 3 removes this block cleanly).
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => jumpToProceedingPhase("B2_WRITTEN_SUBMISSIONS")}
-                      className="rounded-[2px] border border-[#e6b8af]/50 px-2.5 py-1 text-[11px]"
-                    >
-                      Revise B2 Written IRAC
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => jumpToProceedingPhase("D2_BENCH_INTERRUPTIONS")}
-                      className="rounded-[2px] border border-[#e6b8af]/50 px-2.5 py-1 text-[11px]"
-                    >
-                      Re-check D2 Authority Cards
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>
       )}
 
-      {/* PHASE F & G: PRONOUNCEMENT & POST-JUDGMENT (F1/G1 — unsealed at judgmentRevealed!) */}
-      {(currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT" ||
-        currentPhaseId === "G1_POST_JUDGMENT_FOLLOWUP") &&
-        judgmentRevealed && (
-          <div className="space-y-5 rounded-[4px] border border-[rgba(194,162,109,0.55)] bg-[#12100E] p-5 text-[#EFEAE0] sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* PHASE F: OPEN-COURT PRONOUNCEMENT (Unsealed at judgmentRevealed; Stage 3 Scene 3 & Stage 5 unseal here) */}
+      {currentPhaseId === "F1_OPEN_COURT_PRONOUNCEMENT" && judgmentRevealed && (
+        <div className="space-y-5 rounded-[4px] border border-[rgba(194,162,109,0.55)] bg-[#12100E] p-5 text-[#EFEAE0] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-citation text-[#C2A26D]">
-                {currentPhaseId === "G1_POST_JUDGMENT_FOLLOWUP"
-                  ? `G1 · POST-JUDGMENT & FOLLOW-UP · ${caseItem.citation}`
-                  : `F1 · PRONOUNCEMENT IN OPEN COURT · ${caseItem.citation}`}
+                F1 · PRONOUNCEMENT IN OPEN COURT · {caseItem.citation}
               </span>
-              <a
-                href={caseItem.judgment.officialPdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C2A26D] hover:underline"
-              >
-                Judgment Source Link <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              <SourceStatusBadge
+                status={
+                  caseItem.proceeding.recordStatus === "stub"
+                    ? "TODO-verify"
+                    : "widely-reported-citation-pending"
+                }
+              />
+            </div>
+            <a
+              href={caseItem.judgment.officialPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C2A26D] hover:underline"
+            >
+              Judgment Source Link <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <h3 className="font-serif-display text-2xl font-normal text-[#EFEAE0]">
+            {showPlain
+              ? caseItem.judgment.plainEnglishHeadline
+              : caseItem.judgment.headline}
+          </h3>
+          <p className="text-sm leading-relaxed text-[#9A9286]">
+            {caseItem.judgment.reasoning}
+          </p>
+          <p className="text-xs text-[#C2A26D]">
+            {caseItem.judgment.outcome}
+          </p>
+
+          {/* Bench Opinions (strictly sourced only; zero invented authorship or splits) */}
+          <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono-citation text-[10px] text-[#C2A26D]">
+                Bench Opinions &amp; Voting Record
+              </span>
+              <SourceStatusBadge
+                status={
+                  sourcedOpinions.length > 0
+                    ? sourcedOpinions[0].verificationStatus
+                    : "TODO-verify"
+                }
+                customLabel={
+                  sourcedOpinions.length > 0
+                    ? "Sourced Opinions"
+                    : "Authorship / Split TODO-verify"
+                }
+              />
             </div>
 
-            <h3 className="font-serif-display text-2xl font-normal text-[#EFEAE0]">
-              {showPlain
-                ? caseItem.judgment.plainEnglishHeadline
-                : caseItem.judgment.headline}
-            </h3>
-            <p className="text-sm leading-relaxed text-[#9A9286]">
-              {caseItem.judgment.reasoning}
-            </p>
-
-            {/* Prediction Reflection + Holdings */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4">
-                <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                  Prediction Reflection
-                </div>
-                {prediction && pickedPrediction ? (
-                  <div className="mt-2 space-y-1.5 text-xs">
-                    <div className="flex items-center gap-2 font-medium">
-                      {prediction.isCorrect ? (
-                        <CheckCircle2 className="h-4 w-4 text-[#84b891]" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-[#d98475]" />
-                      )}
-                      <span>
-                        {prediction.isCorrect
-                          ? `Calibrated (${prediction.confidence.toUpperCase()})`
-                          : prediction.confidence === "sure"
-                          ? "Confident Misconception — Review Carefully"
-                          : "Missed Prediction (Unsure — Good Calibration)"}
+            {sourcedOpinions.length > 0 ? (
+              <div className="mt-3 space-y-2.5">
+                {sourcedOpinions.map((op) => (
+                  <div
+                    key={op.id}
+                    className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-[#EFEAE0]">
+                        {op.author} · {op.stance.toUpperCase()}
                       </span>
+                      <div className="flex items-center gap-2">
+                        {op.voteLabel && (
+                          <span className="font-mono-citation text-[10px] text-[#C2A26D]">
+                            {op.voteLabel}
+                          </span>
+                        )}
+                        <SourceStatusBadge status={op.verificationStatus} />
+                      </div>
                     </div>
-                    <p className="text-[#9A9286]">
-                      {prediction.frameKind === "judge_tentative_view"
-                        ? "Tentative Bench View"
-                        : "Pre-Hearing Case Theory"}
-                      :{" "}
-                      <span className="text-[#EFEAE0]">{pickedPrediction.label}</span>
-                    </p>
-                    {prediction.reason && (
-                      <p className="text-[#EFEAE0]/85 italic">
-                        Your rationale: &ldquo;{prediction.reason}&rdquo;
-                      </p>
-                    )}
-                    <p className="text-[#C2A26D]">{pickedPrediction.explanation}</p>
+                    <p className="mt-1.5 text-[#9A9286]">{op.summary}</p>
                   </div>
-                ) : (
-                  <p className="mt-2 text-xs text-[#9A9286]">
-                    No pre-ruling prediction recorded.
+                ))}
+              </div>
+            ) : (
+              <div className="mt-2.5 space-y-2 text-xs">
+                <div className="rounded-[3px] border border-[#C2A26D]/45 bg-[#12100E] p-3 text-[#C2A26D]">
+                  <strong>Individual opinions not yet verified:</strong> Judge-by-judge authorship, concurring/dissenting splits, and exact signatories for {caseItem.shortTitle} carry <span className="font-mono-citation">TODO-verify</span> and remain omitted rather than invented.
+                </div>
+                <div className="text-[#9A9286]">
+                  <strong className="text-[#EFEAE0]">Sourced Core Holding Summary:</strong>{" "}
+                  {caseItem.judgment.reasoning}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Prediction Calibration + Court Holdings */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4">
+              <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                Prediction Calibration Reflect
+              </div>
+              {prediction && pickedPrediction ? (
+                <div className="mt-2 space-y-1.5 text-xs">
+                  <div className="flex items-center gap-2 font-medium">
+                    {prediction.isCorrect ? (
+                      <CheckCircle2 className="h-4 w-4 text-[#84b891]" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-[#d98475]" />
+                    )}
+                    <span>
+                      {prediction.isCorrect
+                        ? `Calibrated (${prediction.confidence.toUpperCase()})`
+                        : prediction.confidence === "sure"
+                        ? "Confident Misconception — Review Carefully"
+                        : "Missed Prediction (Unsure — Good Calibration)"}
+                    </span>
+                  </div>
+                  <p className="text-[#9A9286]">
+                    {prediction.frameKind === "judge_tentative_view"
+                      ? "Tentative Bench View"
+                      : "Pre-Hearing Case Theory"}
+                    :{" "}
+                    <span className="text-[#EFEAE0]">{pickedPrediction.label}</span>
                   </p>
-                )}
+                  {prediction.reason && (
+                    <p className="text-[#EFEAE0]/85 italic">
+                      Your rationale: &ldquo;{prediction.reason}&rdquo;
+                    </p>
+                  )}
+                  <p className="text-[#C2A26D]">{pickedPrediction.explanation}</p>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-[#9A9286]">
+                  No pre-ruling prediction recorded.
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4">
+              <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                What the Supreme Court Held
+              </div>
+              <ul className="mt-2 space-y-1.5 text-xs text-[#EFEAE0]">
+                {caseItem.judgment.holdings.map((h, i) => {
+                  const hs = (caseItem.judgment.holdingSources || []).find(
+                    (s) => s.holdingIndex === i
+                  );
+                  const linkedExhibit = hs
+                    ? caseItem.exhibits.find((ex) => ex.id === hs.exhibitId)
+                    : undefined;
+                  return (
+                    <li key={i} className="space-y-0.5">
+                      <div className="flex items-start gap-2">
+                        <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2A26D]" />
+                        <span>{h}</span>
+                      </div>
+                      {linkedExhibit && hs && (
+                        <div className="pl-5 text-[10px] text-[#9A9286]">
+                          Anchor: <span className="text-[#C2A26D]">{linkedExhibit.title}</span> — {hs.citationNote}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+
+          {/* Role-Specific Qualitative Comparison */}
+          {isCounsel ? (
+            <div className="space-y-4 rounded-[3px] border border-[rgba(194,162,109,0.4)] bg-[#1B1815] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    Counsel Retrospective (Qualitative Only)
+                  </span>
+                  <h4 className="font-serif-display text-lg text-[#EFEAE0]">
+                    How Your Argument Would Have Fared Before the Bench
+                  </h4>
+                </div>
+                <span className="font-mono-citation text-[9.5px] text-[#9A9286]">
+                  No outcome prediction · Compares against Court holdings
+                </span>
               </div>
 
-              <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4">
-                <div className="font-mono-citation text-[10px] text-[#C2A26D]">
-                  The Court Held
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
+                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    1. Written IRAC Coverage
+                  </div>
+                  <p className="mt-1.5 text-[#EFEAE0]">
+                    {rubricGrade
+                      ? `${rubricGrade.score}/${rubricGrade.maxScore} criteria addressed (${rubricGrade.items.filter((c) => c.hit).map((c) => c.label).join(", ") || "none yet"}).`
+                      : "No B2 rubric grade recorded."}
+                  </p>
+                  {rubricGrade &&
+                    rubricGrade.items.some((c) => !c.hit) && (
+                      <p className="mt-1 text-[11px] text-[#d98475]">
+                        Gaps to shore up:{" "}
+                        {rubricGrade.items
+                          .filter((c) => !c.hit)
+                          .map((c) => c.label)
+                          .join(", ")}
+                        .
+                      </p>
+                    )}
                 </div>
-                <ul className="mt-2 space-y-1.5 text-xs text-[#EFEAE0]">
-                  {caseItem.judgment.holdings.map((h, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2A26D]" />
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
+
+                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
+                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    2. Authorities vs. Holding Sources
+                  </div>
+                  <p className="mt-1.5 text-[#EFEAE0]">
+                    {pickedOralCount > 0
+                      ? `${correctAuthoritiesCount} of ${pickedOralCount} cited authorities aligned cleanly with the controlling Constitutional provisions (${totalChallengesCount} total prompts).`
+                      : "No D2 authority card cited."}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#9A9286]">
+                    Controlling anchors cited in judgment:{" "}
+                    {(caseItem.judgment.holdingSources || [])
+                      .map((hs) => {
+                        const ex = caseItem.exhibits.find((e) => e.id === hs.exhibitId);
+                        return ex ? ex.title : hs.exhibitId;
+                      })
+                      .join(" · ") || "See primary record exhibits"}
+                    .
+                  </p>
+                </div>
+
+                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
+                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    3. Oral Answers &amp; Decorum
+                  </div>
+                  <p className="mt-1.5 text-[#EFEAE0]">
+                    {decorumResult
+                      ? `Decorum ${decorumResult.score}/${decorumResult.maxScore}: ${
+                          decorumResult.didNotInterruptBench
+                            ? "yielded cleanly to Bench interruption"
+                            : "pressed ahead over Bench interruption (-1)"
+                        }, ${
+                          decorumResult.withinTimeLimit
+                            ? "stayed within compressed side clock"
+                            : "exceeded compressed side clock"
+                        }.`
+                      : "No oral decorum score captured yet."}
+                  </p>
+                  {roleAnswerIndex !== null && (
+                    <p className="mt-1 text-[11px] text-[#9A9286]">
+                      Oral exchange:{" "}
+                      {roleAnswerIndex === activeRole.correctIndex
+                        ? "Adopted by the Bench's analytical line."
+                        : "Distinguished or questioned sharply by the Bench."}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <label className="block">
+                <span className="font-mono-citation text-[10px] text-[#C2A26D]">
+                  What I Would Argue Differently (Saved Reflection)
+                </span>
+                <textarea
+                  rows={3}
+                  value={postRevealReflection}
+                  onChange={(e) => onSavePostRevealReflection(e.target.value)}
+                  placeholder="Now that the ruling and holdingSources have unsealed, note how you would refine your authority order, counter-argument, or oral reply..."
+                  className="mt-1.5 w-full rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E] p-3 text-xs text-[#EFEAE0] outline-none focus:border-[#C2A26D]"
+                />
+              </label>
+            </div>
+          ) : (
+            <div className="space-y-4 rounded-[3px] border border-[rgba(194,162,109,0.4)] bg-[#1B1815] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    Judicial Chambers Comparison
+                  </span>
+                  <h4 className="font-serif-display text-lg text-[#EFEAE0]">
+                    Your Draft Opinion vs. the Bench
+                  </h4>
+                </div>
+                <span className="font-mono-citation text-[9.5px] text-[#84b891]">
+                  Co-judge records unlocked strictly at Phase F
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
+                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    Your Pre-Reveal Vote &amp; Draft
+                  </div>
+                  <p className="mt-1.5 font-medium text-[#EFEAE0]">
+                    Vote: {judgeVote ? opinionVoteLabels[judgeVote] : "Not recorded"}
+                  </p>
+                  <p className="mt-1.5 whitespace-pre-wrap text-[#9A9286]">
+                    {judgeOpinionDraft || "No draft opinion saved."}
+                  </p>
+                </div>
+
+                <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs">
+                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    Co-Judges&apos; Actual Votes &amp; Sourced Holdings
+                  </div>
+                  {sourcedOpinions.length > 0 ? (
+                    <ul className="mt-1.5 space-y-1 text-[#EFEAE0]">
+                      {sourcedOpinions.map((op) => (
+                        <li key={op.id}>
+                          • <strong>{op.author}</strong> ({op.stance}):{" "}
+                          {op.voteLabel || op.summary}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="mt-1.5 space-y-1.5 text-[#9A9286]">
+                      <p className="text-[#C2A26D]">
+                        Co-judge individual votes &amp; separate opinions remain{" "}
+                        <span className="font-mono-citation">TODO-verify</span>{" "}
+                        pending primary judgment verification.
+                      </p>
+                      <p className="text-[#EFEAE0]">
+                        <strong className="text-[#C2A26D]">Compare against Court holdings:</strong>{" "}
+                        {caseItem.judgment.holdings.join(" · ")}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#1B1815] px-3.5 py-2.5 text-[11px] text-[#9A9286]">
+            Unsealed upon Pronouncement: Stage 01 misconception realities &amp; post-judgment exhibits, Stage 02 Scene 3 storyboard panel, and Stage 05 Transfer &amp; Mastery Check.
+          </div>
+        </div>
+      )}
+
+      {/* PHASE G: POST-JUDGMENT FOLLOW-UP (Operative order, consequences, holdingSources -> exhibits, Doctrine Map link) */}
+      {currentPhaseId === "G1_POST_JUDGMENT_FOLLOWUP" && judgmentRevealed && (
+        <div className="space-y-5 rounded-[4px] border border-[rgba(194,162,109,0.55)] bg-[#12100E] p-5 text-[#EFEAE0] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono-citation text-[#C2A26D]">
+              G1 · POST-JUDGMENT ORDER &amp; DOCTRINAL PROGENY · {caseItem.citation}
+            </span>
+            <SourceStatusBadge
+              status={
+                caseItem.proceeding.recordStatus === "stub"
+                  ? "TODO-verify"
+                  : "widely-reported-citation-pending"
+              }
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-3 rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono-citation text-[10px] text-[#C2A26D]">
+                  Operative Order
+                </span>
+                <SourceStatusBadge
+                  status={
+                    caseItem.proceeding.postJudgment.operativeOrder.includes("TODO-verify")
+                      ? "TODO-verify"
+                      : "widely-reported-citation-pending"
+                  }
+                />
+              </div>
+              <p className="text-[#EFEAE0] leading-relaxed">
+                {caseItem.proceeding.postJudgment.operativeOrder}
+              </p>
+              <div className="border-t border-[rgba(239,234,224,0.1)] pt-2">
+                <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                  Constitutional Consequence
+                </div>
+                <p className="mt-1 text-[#9A9286]">
+                  {caseItem.proceeding.postJudgment.consequence}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4 text-xs">
+              <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                Later Developments
+              </div>
+              <ul className="space-y-2 text-[#EFEAE0]">
+                {caseItem.proceeding.postJudgment.laterDevelopments.map((dev, i) => (
+                  <li key={i} className="flex flex-wrap items-start gap-2">
+                    <span className="mt-0.5 text-[#C2A26D]">•</span>
+                    <span className="flex-1 text-[#9A9286]">{dev}</span>
+                    {dev.includes("TODO-verify") && (
+                      <SourceStatusBadge status="TODO-verify" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="border-t border-[rgba(239,234,224,0.1)] pt-2">
+                <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                  Doctrine Thread
+                </div>
+                <p className="mt-1 text-[#EFEAE0]">
+                  {caseItem.proceeding.postJudgment.doctrineLinkNote}
+                </p>
               </div>
             </div>
           </div>
-        )}
+
+          {/* Holding Sources linked directly to Case Exhibits */}
+          <div className="rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-4">
+            <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+              Holdings Linked to Primary Record Exhibits (holdingSources)
+            </div>
+            <div className="mt-3 space-y-2.5">
+              {(caseItem.judgment.holdingSources || []).map((hs, idx) => {
+                const ex = caseItem.exhibits.find((e) => e.id === hs.exhibitId);
+                const holdingText = caseItem.judgment.holdings[hs.holdingIndex];
+                return (
+                  <div
+                    key={`${hs.exhibitId}-${idx}`}
+                    className="rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#12100E] p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-[#EFEAE0]">
+                        Holding #{hs.holdingIndex + 1}: {holdingText}
+                      </span>
+                      {ex && (
+                        <SourceStatusBadge
+                          status={ex.sourceStatus || "widely-reported-citation-pending"}
+                        />
+                      )}
+                    </div>
+                    <p className="mt-1 text-[#9A9286]">
+                      Linked Exhibit:{" "}
+                      <strong className="text-[#C2A26D]">
+                        {ex ? `${ex.title} (${ex.sourceLocator})` : hs.exhibitId}
+                      </strong>{" "}
+                      — {hs.citationNote}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-[rgba(194,162,109,0.35)] bg-[#1B1815] p-4">
+            <div className="text-xs text-[#9A9286]">
+              <strong className="text-[#EFEAE0]">Case Doctrine Map Unsealed:</strong>{" "}
+              Explore how {caseItem.shortTitle}&apos;s turning point connects cleanly into India&apos;s constitutional lineage.
+            </div>
+            <button
+              type="button"
+              onClick={onOpenDoctrineMap}
+              className="rounded-[3px] border border-[#C2A26D] bg-[#12100E] px-4 py-2 font-mono-citation text-[10.5px] text-[#C2A26D] transition hover:bg-[#C2A26D] hover:text-[#12100E]"
+            >
+              Open Unsealed Case Doctrine Map →
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Footer Sequential Proceeding Navigation (strict order, never skipping) */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(239,234,224,0.12)] pt-4">

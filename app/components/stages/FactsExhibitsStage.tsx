@@ -260,9 +260,7 @@ export function FactsExhibitsStage({
                   <SourceStatusBadge
                     status={
                       selectedExhibit.sourceStatus ||
-                      (selectedExhibit.sourceUrl.endsWith("main.sci.gov.in/")
-                        ? "widely-reported-citation-pending"
-                        : "verified-primary")
+                      "widely-reported-citation-pending"
                     }
                     title={`${selectedExhibit.sourceLabel} · ${selectedExhibit.sourceLocator}`}
                   />

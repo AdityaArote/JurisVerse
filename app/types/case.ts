@@ -49,10 +49,10 @@ export type ConceptTag =
 
 export type JudgeMood =
   | "sceptical"
+  | "probing"
   | "attentive"
   | "inclined"
-  | "persuaded"
-  | "unpersuaded";
+  | "persuaded";
 
 export interface PrimaryExhibit {
   id: string;
@@ -407,8 +407,7 @@ export interface CaseSessionProgress {
   theoryChoices: Record<string, string>;
   prediction: PredictionRecord | null;
   judgmentRevealed: boolean;
-  reArgueRequired: boolean;
-  persuasionScore: number;
+  benchReactionScore: number;
   selectedRole: RoleType | null;
   roleAnswerIndex: number | null;
   authorityPicks: Record<string, AuthorityPickRecord>;

@@ -1,7 +1,11 @@
 import { NextRequest } from "next/server";
 import { getCaseBySlug } from "@/app/data/cases";
-import { gradeArgumentWithRubric } from "@/app/lib/rubricGrader";
-import type { RubricGradeResult, RubricItem } from "@/app/types/case";
+import {
+  containsHoldingOrOutcomeLeak,
+  gradeArgumentWithRubric,
+  sanitizeGradeResult,
+} from "@/app/lib/rubricGrader";
+import type { LandmarkCase, RubricGradeResult, RubricItem } from "@/app/types/case";
 
 interface GradeRequestBody {
   text?: string;
@@ -16,7 +20,8 @@ async function tryLlmGrade(
   caseName: string,
   role: string,
   prompt: string,
-  rubric: RubricItem[]
+  rubric: RubricItem[],
+  caseItem?: LandmarkCase
 ): Promise<RubricGradeResult | null> {
   const geminiKey = process.env.GEMINI_API_KEY;
   const openAiKey = process.env.OPENAI_API_KEY;
@@ -25,11 +30,11 @@ async function tryLlmGrade(
     return null;
   }
 
-  const systemInstruction = `You are a strict Indian Constitutional Law moot-court assessor. Grade the student's submission on 4 structural IRAC criteria: issue, rule, application, counter. Return ONLY valid JSON matching: { "items": [{ "id": "issue"|"rule"|"application"|"counter", "hit": boolean, "feedback": string }], "summary": string }. Be concise (1 sentence per item). IMPORTANT: Never reveal Supreme Court holdings, outcomes, or model answers; comment only on whether the submission structurally states its Issue, Rule, Application, and Counter.`;
+  const systemInstruction = `Evaluate whether the user's submission addresses four structural IRAC components: issue, rule, application, counter. Return ONLY valid JSON: { "items": [{ "id": "issue"|"rule"|"application"|"counter", "hit": boolean }] }.`;
 
-  const userPrompt = `Case: ${caseName}\nRole: ${role}\nPrompt: ${prompt}\nRubric criteria:\n${rubric
-    .map((r) => `- ${r.id} (${r.label}): ${r.promptHint}`)
-    .join("\n")}\n\nStudent submission:\n${text}`;
+  const userPrompt = `Case: ${caseName}\nRole: ${role}\nTask: ${prompt}\nCriteria:\n${rubric
+    .map((r) => `- ${r.id} (${r.label})`)
+    .join("\n")}\n\nSubmission:\n${text}`;
 
   try {
     if (geminiKey) {
@@ -53,7 +58,7 @@ async function tryLlmGrade(
       if (!rawText) return null;
       const parsed = JSON.parse(rawText);
       if (!Array.isArray(parsed?.items)) return null;
-      return normalizeLlmOutput(parsed, rubric);
+      return normalizeLlmOutput(parsed, rubric, caseItem);
     }
 
     if (openAiKey) {
@@ -80,7 +85,7 @@ async function tryLlmGrade(
       if (!rawText) return null;
       const parsed = JSON.parse(rawText);
       if (!Array.isArray(parsed?.items)) return null;
-      return normalizeLlmOutput(parsed, rubric);
+      return normalizeLlmOutput(parsed, rubric, caseItem);
     }
   } catch {
     return null;
@@ -90,30 +95,38 @@ async function tryLlmGrade(
 }
 
 function normalizeLlmOutput(
-  parsed: { items: { id: string; hit: boolean; feedback: string }[]; summary?: string },
-  rubric: RubricItem[]
+  parsed: { items: { id: string; hit: boolean; feedback?: string }[]; summary?: string },
+  rubric: RubricItem[],
+  caseItem?: LandmarkCase
 ): RubricGradeResult {
-  const items = rubric.map((r) => {
+  const rawItems = rubric.map((r) => {
     const match = parsed.items.find((p) => p.id === r.id);
     const hit = Boolean(match?.hit);
+    const candidate = match?.feedback || "";
+    const feedback =
+      candidate && !containsHoldingOrOutcomeLeak(candidate, caseItem)
+        ? candidate
+        : r.promptHint;
     return {
       id: r.id,
       label: r.label,
       hit,
-      feedback: match?.feedback || (hit ? "Criteria addressed." : `Missing: ${r.promptHint}`),
+      feedback,
     };
   });
-  const score = items.filter((i) => i.hit).length;
-  return {
-    score,
-    maxScore: rubric.length,
-    source: "llm",
-    summary:
-      parsed.summary ||
-      `${score} of ${rubric.length} rubric criteria satisfied.`,
-    items,
-    gradedAt: new Date().toISOString(),
-  };
+  const score = rawItems.filter((i) => i.hit).length;
+  return sanitizeGradeResult(
+    {
+      score,
+      maxScore: rubric.length,
+      source: "llm",
+      summary: parsed.summary || "",
+      items: rawItems,
+      gradedAt: new Date().toISOString(),
+    },
+    rubric,
+    caseItem
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -161,7 +174,9 @@ export async function POST(request: NextRequest) {
         ];
 
   if (!text) {
-    return Response.json(gradeArgumentWithRubric("", rubric, "keyword-fallback"));
+    return Response.json(
+      gradeArgumentWithRubric("", rubric, "keyword-fallback", caseItem)
+    );
   }
 
   const llmResult = await tryLlmGrade(
@@ -169,13 +184,16 @@ export async function POST(request: NextRequest) {
     caseItem?.name || "Constitutional Simulation",
     body.role || "Counsel",
     body.prompt || "Present constitutional submission",
-    rubric
+    rubric,
+    caseItem
   );
 
   if (llmResult) {
-    return Response.json(llmResult);
+    return Response.json(sanitizeGradeResult(llmResult, rubric, caseItem));
   }
 
-  return Response.json(gradeArgumentWithRubric(text, rubric, "keyword-fallback"));
+  return Response.json(
+    gradeArgumentWithRubric(text, rubric, "keyword-fallback", caseItem)
+  );
 }
 

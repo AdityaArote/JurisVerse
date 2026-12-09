@@ -25,24 +25,24 @@ function formatClock(sec: number | null): string {
 
 const MOOD_BADGE: Record<JudgeMood, { label: string; cls: string }> = {
   persuaded: {
-    label: "Bench Demeanor: Persuaded",
+    label: "Bench Reaction: Leaning In",
     cls: "border-[#5f8d6b]/60 bg-[#152019] text-[#cfe3d3]",
   },
   inclined: {
-    label: "Bench Demeanor: Leaning In",
+    label: "Bench Reaction: Leaning In",
     cls: "border-[#C2A26D]/60 bg-[#12100E] text-[#C2A26D]",
   },
   attentive: {
-    label: "Bench Demeanor: Attentive",
+    label: "Bench Reaction: Attentive",
     cls: "border-[rgba(239,234,224,0.2)] bg-[#12100E] text-[#EFEAE0]",
   },
-  sceptical: {
-    label: "Bench Demeanor: Sceptical",
-    cls: "border-[#b55a4a]/60 bg-[#221513] text-[#e6b8af]",
+  probing: {
+    label: "Bench Reaction: Probing",
+    cls: "border-[#C2A26D]/50 bg-[#221a12] text-[#e8cf9b]",
   },
-  unpersuaded: {
-    label: "Bench Demeanor: Needs Stronger Authorities",
-    cls: "border-[#b55a4a] bg-[#221513] text-[#e6b8af]",
+  sceptical: {
+    label: "Bench Reaction: Sceptical",
+    cls: "border-[#b55a4a]/60 bg-[#221513] text-[#e6b8af]",
   },
 };
 
@@ -61,6 +61,7 @@ interface HearingSessionBarProps {
   clerkCoachOpen: boolean;
   onToggleClerkCoach: () => void;
   onInterruptionDecision?: (yielded: boolean) => void;
+  onResetProceeding?: () => void;
 }
 
 export function HearingSessionBar({
@@ -68,6 +69,7 @@ export function HearingSessionBar({
   clerkCoachOpen,
   onToggleClerkCoach,
   onInterruptionDecision,
+  onResetProceeding,
 }: HearingSessionBarProps) {
   const proceedingPhases = useHearingStore((s) => s.proceedingPhases);
   const currentPhaseId = useHearingStore((s) => s.currentPhaseId);
@@ -189,7 +191,10 @@ export function HearingSessionBar({
 
           <button
             type="button"
-            onClick={resetProceeding}
+            onClick={() => {
+              resetProceeding();
+              onResetProceeding?.();
+            }}
             className="inline-flex items-center gap-1 rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#12100E] px-2.5 py-1 font-mono-citation text-[10px] text-[#9A9286] transition hover:text-[#EFEAE0]"
           >
             <RotateCcw className="h-2.5 w-2.5" /> Reset A→G

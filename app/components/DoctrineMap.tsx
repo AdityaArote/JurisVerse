@@ -46,25 +46,23 @@ export function DoctrineMap({
     if (!slug) return true;
     if (sealRulingDetails) return false;
     if (unsealedSlugs) return unsealedSlugs.includes(slug);
-    return Boolean(completedCases[slug]?.masteryAchieved);
+    return Boolean(completedCases[slug]);
   };
 
   const isNodeUnlocked = (node: DoctrineNode): boolean => {
     if (node.isHistoricalAnchor) {
       if (node.id === "gopalan") {
-        return Boolean(completedCases.maneka?.masteryAchieved) || masteredConcepts.includes("art21");
+        return isCaseRevealed("maneka");
       }
       if (node.id === "golaknath") {
-        return (
-          Boolean(completedCases.kesavananda?.masteryAchieved) ||
-          masteredConcepts.includes("basic_structure")
-        );
+        return isCaseRevealed("kesavananda");
       }
+      return false;
     }
-    if (node.caseSlug && completedCases[node.caseSlug]?.masteryAchieved) {
-      return true;
+    if (node.caseSlug) {
+      return Boolean(completedCases[node.caseSlug]) || isCaseRevealed(node.caseSlug);
     }
-    return node.concepts.some((c) => masteredConcepts.includes(c));
+    return false;
   };
 
   const selectedNode =
@@ -78,9 +76,12 @@ export function DoctrineMap({
     scope !== "all" ? !isCaseRevealed(scope) : false;
   const activeCaseMastered =
     scope !== "all"
-      ? Boolean(completedCases[scope]?.masteryAchieved) ||
-        Boolean(activeAnalysis?.concepts.every((c) => masteredConcepts.includes(c)))
+      ? Boolean(completedCases[scope]?.masteryAchieved)
       : false;
+  const crossCaseThreadUnlocked = activeAnalysis
+    ? !activeScopeSealed &&
+      activeAnalysis.crossCaseDeps.every((dep) => isCaseRevealed(dep))
+    : false;
 
   return (
     <div className="rounded-[4px] border border-[rgba(239,234,224,0.14)] bg-[#12100E] p-5 text-[#EFEAE0] sm:p-7">
@@ -178,8 +179,10 @@ export function DoctrineMap({
                       : "#C2A26D";
                   const midX = (from.x + to.x) / 2;
                   const midY = (from.y + to.y) / 2;
-                  const edgeRevealed = isCaseRevealed(to.caseSlug);
-                  const displayEdgeLabel = edgeRevealed ? edge.label : "Argue to Unseal";
+                  const edgeRevealed =
+                    (!from.caseSlug || isCaseRevealed(from.caseSlug)) &&
+                    (!to.caseSlug || isCaseRevealed(to.caseSlug));
+                  const displayEdgeLabel = edgeRevealed ? edge.label : "Complete Both to Unseal";
                   return (
                     <g key={`${edge.from}-${edge.to}`}>
                       <line
@@ -248,10 +251,12 @@ export function DoctrineMap({
                       >
                         {node.year}{" "}
                         {node.isHistoricalAnchor
-                          ? "· CONTRAST"
+                          ? unlocked
+                            ? "· UNLOCKED CONTRAST"
+                            : "· SEALED ANCHOR"
                           : unlocked
-                          ? "· MASTERED"
-                          : "· STUDY"}
+                          ? "· UNSEALED"
+                          : "· SEALED"}
                       </text>
                       <text
                         x={node.x - 68}
@@ -496,6 +501,9 @@ export function DoctrineMap({
                 {/* Progeny Nodes */}
                 {activeAnalysis.progeny.map((prog, idx) => {
                   const yPos = [40, 113, 186][idx] ?? 40;
+                  const progSealed =
+                    activeScopeSealed ||
+                    Boolean(prog.linkedCaseSlug && !isCaseRevealed(prog.linkedCaseSlug));
                   return (
                     <g key={prog.name}>
                       <rect
@@ -514,7 +522,7 @@ export function DoctrineMap({
                         fontSize="8.5"
                         fontFamily="monospace"
                       >
-                        {prog.year} · {activeScopeSealed ? "SEALED" : "PROGENY"}
+                        {prog.year} · {progSealed ? "SEALED" : "PROGENY"}
                       </text>
                       <text
                         x="626"
@@ -522,8 +530,10 @@ export function DoctrineMap({
                         fill="#EFEAE0"
                         fontSize="11"
                       >
-                        {activeScopeSealed
-                          ? "Complete Phase F to unlock"
+                        {progSealed
+                          ? prog.linkedCaseSlug
+                            ? "Complete linked case"
+                            : "Complete Phase F to unlock"
                           : prog.name.slice(0, 29)}
                       </text>
                     </g>
@@ -616,19 +626,28 @@ export function DoctrineMap({
                 </div>
               ) : (
                 <div className="mt-3 space-y-3">
-                  {activeAnalysis.progeny.map((prog) => (
-                    <div
-                      key={prog.name}
-                      className="rounded-[2px] border border-[rgba(239,234,224,0.1)] bg-[#12100E] p-3"
-                    >
-                      <div className="text-xs font-medium text-[#EFEAE0]">
-                        {prog.name} ({prog.year})
+                  {activeAnalysis.progeny.map((prog) => {
+                    const progLinkedSealed = Boolean(
+                      prog.linkedCaseSlug && !isCaseRevealed(prog.linkedCaseSlug)
+                    );
+                    return (
+                      <div
+                        key={prog.name}
+                        className="rounded-[2px] border border-[rgba(239,234,224,0.1)] bg-[#12100E] p-3"
+                      >
+                        <div className="text-xs font-medium text-[#EFEAE0]">
+                          {progLinkedSealed
+                            ? "Linked Precedent (Sealed)"
+                            : `${prog.name} (${prog.year})`}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[#9A9286]">
+                          {progLinkedSealed
+                            ? "Complete that companion case to unlock its downstream holding here."
+                            : prog.impact}
+                        </p>
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#9A9286]">
-                        {prog.impact}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -642,7 +661,9 @@ export function DoctrineMap({
                   <strong className="font-medium text-[#C2A26D]">
                     Cross-Case Constitutional Thread:
                   </strong>{" "}
-                  {activeAnalysis.crossCaseLink}
+                  {crossCaseThreadUnlocked
+                    ? activeAnalysis.crossCaseLink
+                    : `Locked until all companion cases in this doctrinal thread are completed (${activeAnalysis.crossCaseDeps.filter((dep) => isCaseRevealed(dep)).length}/${activeAnalysis.crossCaseDeps.length} unsealed).`}
                 </p>
               )}
               <div className="flex flex-wrap gap-1.5">

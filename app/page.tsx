@@ -745,6 +745,7 @@ export default function Home() {
           kind={diagnosticKind}
           onClose={() => setDiagnosticKind(null)}
           existingPre={store.profile.analytics.preTest}
+          completedCases={store.profile.completedCases}
           onSubmit={store.submitDiagnosticTest}
         />
       )}

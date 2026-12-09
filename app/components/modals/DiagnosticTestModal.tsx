@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { CASE_LIST } from "@/app/data/cases";
 import { DIAGNOSTIC_QUESTIONS } from "@/app/data/doctrine";
-import type { DiagnosticResult } from "@/app/types/case";
-import { CheckCircle2, ClipboardCheck, X, XCircle } from "lucide-react";
+import type { CaseCompletionRecord, CaseSlug, DiagnosticResult } from "@/app/types/case";
+import { CheckCircle2, ClipboardCheck, Lock, X, XCircle } from "lucide-react";
 
 interface DiagnosticTestModalProps {
   open: boolean;
   kind: "pre" | "post";
   onClose: () => void;
   existingPre: DiagnosticResult | null;
+  completedCases?: Partial<Record<CaseSlug, CaseCompletionRecord>>;
   onSubmit: (
     kind: "pre" | "post",
     answers: Record<string, number>,
@@ -23,12 +25,19 @@ export function DiagnosticTestModal({
   kind,
   onClose,
   existingPre,
+  completedCases = {},
   onSubmit,
 }: DiagnosticTestModalProps) {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
 
   if (!open) return null;
+
+  const coveredSlugs = Array.from(
+    new Set(DIAGNOSTIC_QUESTIONS.map((q) => q.coveredCaseSlug))
+  );
+  const completedCovered = coveredSlugs.filter((s) => Boolean(completedCases[s]));
+  const postTestUnlocked = completedCovered.length >= coveredSlugs.length;
 
   const total = DIAGNOSTIC_QUESTIONS.length;
   const answeredCount = Object.keys(answers).length;
@@ -81,9 +90,52 @@ export function DiagnosticTestModal({
           </button>
         </div>
 
+        {kind === "post" && !postTestUnlocked ? (
+          <div className="mt-5 rounded-[3px] border border-[rgba(194,162,109,0.4)] bg-[#12100E] p-6 text-center">
+            <Lock className="mx-auto h-6 w-6 text-[#C2A26D]" />
+            <h3 className="font-serif-display mt-3 text-xl text-[#EFEAE0]">
+              Post-Test Unlocks After Completing All {coveredSlugs.length} Covered Cases
+            </h3>
+            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#9A9286]">
+              To prevent holdings from leaking before you study a case, the outcome Post-Test unlocks only after completing every case it tests ({completedCovered.length}/{coveredSlugs.length} completed).
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2 text-left text-xs">
+              {CASE_LIST.map((item) => {
+                const done = Boolean(completedCases[item.slug]);
+                return (
+                  <div
+                    key={item.slug}
+                    className={`flex items-center gap-2 rounded-[2px] border px-3 py-2 ${
+                      done
+                        ? "border-[#5f8d6b]/55 bg-[#152019] text-[#cfe3d3]"
+                        : "border-[rgba(239,234,224,0.14)] bg-[#1B1815] text-[#9A9286]"
+                    }`}
+                  >
+                    {done ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#84b891]" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5 shrink-0 text-[#C2A26D]" />
+                    )}
+                    <span className="truncate">{item.shortTitle}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-5 rounded-[3px] bg-[#EFEAE0] px-5 py-2 text-xs font-medium text-[#12100E]"
+            >
+              Return to Chambers
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="mt-5 space-y-4">
           {DIAGNOSTIC_QUESTIONS.map((q, idx) => {
             const picked = answers[q.id];
+            const revealItemOutcome =
+              submitted && kind === "post" && Boolean(completedCases[q.coveredCaseSlug]);
             return (
               <div
                 key={q.id}
@@ -101,7 +153,7 @@ export function DiagnosticTestModal({
                     const isCorrect = oIdx === q.correctIndex;
                     let cls =
                       "border-[rgba(239,234,224,0.14)] bg-[#1B1815] text-[#EFEAE0] hover:border-[#C2A26D]";
-                    if (submitted && kind === "post") {
+                    if (revealItemOutcome) {
                       if (isCorrect) cls = "border-[#5f8d6b]/65 bg-[#152019] text-[#cfe3d3]";
                       else if (isSelected) cls = "border-[#b55a4a]/65 bg-[#221513] text-[#e6b8af]";
                       else cls = "border-[rgba(239,234,224,0.08)] bg-[#12100E] text-[#9A9286] opacity-60";
@@ -116,10 +168,10 @@ export function DiagnosticTestModal({
                         onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oIdx }))}
                         className={`flex w-full items-center gap-2 rounded-[3px] border px-3 py-2 text-left text-xs transition ${cls}`}
                       >
-                        {submitted && kind === "post" && isCorrect && (
+                        {revealItemOutcome && isCorrect && (
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#84b891]" />
                         )}
-                        {submitted && kind === "post" && isSelected && !isCorrect && (
+                        {revealItemOutcome && isSelected && !isCorrect && (
                           <XCircle className="h-3.5 w-3.5 shrink-0 text-[#d98475]" />
                         )}
                         <span>{opt}</span>
@@ -127,14 +179,14 @@ export function DiagnosticTestModal({
                     );
                   })}
                 </div>
-                {submitted && kind === "post" && (
+                {revealItemOutcome && (
                   <p className="mt-2.5 text-[11px] leading-relaxed text-[#9A9286]">
                     {q.rationale}
                   </p>
                 )}
                 {submitted && kind === "pre" && (
                   <p className="mt-2 text-[10px] text-[#9A9286] italic">
-                    Baseline response recorded — doctrinal answer key unlocks in Post-Test so cases stay unspoiled.
+                    Baseline response recorded — doctrinal answer key unlocks in Post-Test after completing the cases.
                   </p>
                 )}
               </div>
@@ -182,6 +234,8 @@ export function DiagnosticTestModal({
             </>
           )}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

@@ -62,8 +62,7 @@ export function emptyCaseProgress(): CaseSessionProgress {
     theoryChoices: {},
     prediction: null,
     judgmentRevealed: false,
-    reArgueRequired: false,
-    persuasionScore: 50,
+    benchReactionScore: 55,
     selectedRole: null,
     roleAnswerIndex: null,
     authorityPicks: {},
@@ -426,7 +425,6 @@ export function useStudentStore() {
         ...c,
         selectedRole: role,
         roleAnswerIndex: null,
-        reArgueRequired: false,
       }));
     },
     [updateCaseProgress]
@@ -435,15 +433,15 @@ export function useStudentStore() {
   const answerRoleQuestion = useCallback(
     (slug: CaseSlug, optionIndex: number, isCorrect: boolean) => {
       const current = getCaseProgress(slug);
-      if (current.roleAnswerIndex !== null && !current.reArgueRequired) return;
+      if (current.roleAnswerIndex !== null) return;
       const delta = isCorrect ? 14 : profile.preferredMode === "moot" ? -12 : -6;
-      const xpGain = isCorrect && current.roleAnswerIndex === null ? 25 : 0;
+      const xpGain = isCorrect ? 25 : 0;
       updateCaseProgress(
         slug,
         (c) => ({
           ...c,
           roleAnswerIndex: optionIndex,
-          persuasionScore: Math.max(0, Math.min(100, c.persuasionScore + delta)),
+          benchReactionScore: Math.max(0, Math.min(100, c.benchReactionScore + delta)),
         }),
         xpGain,
         xpGain ? "Persuasive Oral Response" : undefined
@@ -467,7 +465,7 @@ export function useStudentStore() {
         slug,
         (c) => ({
           ...c,
-          persuasionScore: Math.max(0, Math.min(100, c.persuasionScore + delta)),
+          benchReactionScore: Math.max(0, Math.min(100, c.benchReactionScore + delta)),
           authorityPicks: {
             ...c.authorityPicks,
             [challengeId]: { cardId, isCorrect },
@@ -493,15 +491,14 @@ export function useStudentStore() {
       const prevScore = current.rubricGrade?.score ?? 0;
       const improvedPoints = Math.max(0, result.score - prevScore);
       const xpGain = improvedPoints * 10;
-      const persuasionBoost = result.score >= 3 ? 16 : result.score === 2 ? 8 : -6;
+      const reactionDelta = result.score >= 3 ? 16 : result.score === 2 ? 8 : -6;
 
       updateCaseProgress(
         slug,
         (c) => ({
           ...c,
           rubricGrade: result,
-          reArgueRequired: false,
-          persuasionScore: Math.max(0, Math.min(100, c.persuasionScore + persuasionBoost)),
+          benchReactionScore: Math.max(0, Math.min(100, c.benchReactionScore + reactionDelta)),
         }),
         xpGain,
         xpGain > 0 ? `Rubric ${result.score}/${result.maxScore}` : undefined
@@ -526,7 +523,24 @@ export function useStudentStore() {
 
   const recordInterruptionChoice = useCallback(
     (slug: CaseSlug, yielded: boolean) => {
-      updateCaseProgress(slug, (c) => ({ ...c, interruptionYielded: yielded }));
+      updateCaseProgress(slug, (c) => {
+        const penaltyNote =
+          "Pressed ahead over an active Bench interruption — pausing for the Court is mandatory (-1 decorum).";
+        let nextDecorum = c.decorumResult;
+        if (!yielded && c.decorumResult && c.decorumResult.didNotInterruptBench) {
+          nextDecorum = {
+            ...c.decorumResult,
+            didNotInterruptBench: false,
+            score: Math.max(0, c.decorumResult.score - 1),
+            notes: [penaltyNote, ...c.decorumResult.notes.filter((n) => n !== penaltyNote)],
+          };
+        }
+        return {
+          ...c,
+          interruptionYielded: yielded,
+          decorumResult: nextDecorum,
+        };
+      });
     },
     [updateCaseProgress]
   );
@@ -567,13 +581,20 @@ export function useStudentStore() {
           judgeVote: vote,
           judgeOpinionDraft: draft,
           benchConferred: true,
-          persuasionScore: Math.max(c.persuasionScore, 70),
+          benchReactionScore: Math.max(c.benchReactionScore, 70),
         }),
         xpGain,
         xpGain > 0 ? "Judicial Opinion & Vote Recorded" : undefined
       );
     },
     [getCaseProgress, updateCaseProgress]
+  );
+
+  const savePostRevealReflection = useCallback(
+    (slug: CaseSlug, text: string) => {
+      updateCaseProgress(slug, (c) => ({ ...c, postRevealReflection: text }));
+    },
+    [updateCaseProgress]
   );
 
   const toggleClerkCoach = useCallback(
@@ -597,24 +618,8 @@ export function useStudentStore() {
   );
 
   const attemptJudgmentReveal = useCallback(
-    (slug: CaseSlug, persuasionOverride?: number) => {
+    (slug: CaseSlug) => {
       const current = getCaseProgress(slug);
-      const threshold = profile.preferredMode === "moot" ? 60 : 48;
-      const effectivePersuasion =
-        current.selectedRole === "judge" && current.benchConferred
-          ? Math.max(persuasionOverride ?? current.persuasionScore, threshold)
-          : persuasionOverride ?? current.persuasionScore;
-
-      if (effectivePersuasion < threshold) {
-        updateCaseProgress(slug, (c) => ({
-          ...c,
-          reArgueRequired: true,
-          judgmentRevealed: false,
-        }));
-        notify("Bench unpersuaded: strengthen your authority cards or rubric score and re-argue.");
-        return false;
-      }
-
       if (current.judgmentRevealed) return true;
 
       const pred = current.prediction;
@@ -629,7 +634,6 @@ export function useStudentStore() {
         slug,
         (c) => ({
           ...c,
-          reArgueRequired: false,
           judgmentRevealed: true,
         }),
         calibrationXp,
@@ -640,7 +644,7 @@ export function useStudentStore() {
       }
       return true;
     },
-    [getCaseProgress, notify, profile.preferredMode, updateCaseProgress]
+    [getCaseProgress, notify, updateCaseProgress]
   );
 
   const initCaseAssessment = useCallback(
@@ -1064,6 +1068,7 @@ export function useStudentStore() {
     saveOralTurnSubmission,
     saveDecorumResult,
     saveJudgeVoteAndDraft,
+    savePostRevealReflection,
     toggleClerkCoach,
     attemptJudgmentReveal,
     initCaseAssessment,
