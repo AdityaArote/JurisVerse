@@ -67,6 +67,11 @@ export function emptyCaseProgress(): CaseSessionProgress {
     authorityPicks: {},
     writtenArgument: "",
     rubricGrade: null,
+    decorumResult: null,
+    judgeOpinionDraft: "",
+    judgeVote: null,
+    benchConferred: false,
+    postRevealReflection: "",
     assessmentQuestionIds: [],
     assessmentAnswers: {},
     assessmentCompleted: false,
@@ -165,6 +170,7 @@ function normalizeProfile(raw: Partial<StudentProfile> & { name?: string; email?
     institution: raw.institution || base.institution,
     isGuest: Boolean(raw.isGuest),
     preferredMode: raw.preferredMode === "moot" ? "moot" : "learn",
+    clerkCoachEnabled: raw.clerkCoachEnabled !== false,
     xp: typeof raw.xp === "number" ? raw.xp : 0,
     badges: Array.isArray(raw.badges) ? raw.badges : [],
     masteredConcepts: Array.isArray(raw.masteredConcepts) ? raw.masteredConcepts : [],
@@ -175,10 +181,22 @@ function normalizeProfile(raw: Partial<StudentProfile> & { name?: string; email?
     lastReviewDate: raw.lastReviewDate || null,
     completedCases: raw.completedCases || {},
     caseProgress: Object.fromEntries(
-      Object.entries(raw.caseProgress || {}).map(([k, v]) => [
-        k,
-        { ...emptyCaseProgress(), ...(v || {}) },
-      ])
+      Object.entries(raw.caseProgress || {}).map(([k, v]) => {
+        const merged = { ...emptyCaseProgress(), ...(v || {}) };
+        if (merged.prediction) {
+          merged.prediction = {
+            ...merged.prediction,
+            roleAtPredict: merged.prediction.roleAtPredict || merged.selectedRole || "petitioner",
+            frameKind:
+              merged.prediction.frameKind ||
+              (merged.prediction.roleAtPredict === "judge"
+                ? "judge_tentative_view"
+                : "counsel_case_theory"),
+            reason: merged.prediction.reason || "",
+          };
+        }
+        return [k, merged];
+      })
     ),
     analytics: { ...emptyAnalytics(), ...(raw.analytics || {}) },
   };
@@ -363,17 +381,34 @@ export function useStudentStore() {
   );
 
   const submitPrediction = useCallback(
-    (slug: CaseSlug, choiceId: string, confidence: ConfidenceLevel, isCorrect: boolean) => {
+    (
+      slug: CaseSlug,
+      choiceId: string,
+      confidence: ConfidenceLevel,
+      isCorrect: boolean,
+      reason: string,
+      roleAtPredict: RoleType
+    ) => {
+      const frameKind =
+        roleAtPredict === "judge" ? "judge_tentative_view" : "counsel_case_theory";
       updateCaseProgress(slug, (c) => ({
         ...c,
+        selectedRole: c.selectedRole ?? roleAtPredict,
         prediction: {
+          roleAtPredict,
+          frameKind,
           choiceId,
           confidence,
+          reason: reason.trim(),
           isCorrect,
           submittedAt: new Date().toISOString(),
         },
       }));
-      notify("Prediction locked! Now argue your case before the Bench.");
+      notify(
+        roleAtPredict === "judge"
+          ? "Tentative Bench view recorded! Enter proceeding to hear Counsel."
+          : "Case theory locked! Enter proceeding to argue before the Bench."
+      );
     },
     [updateCaseProgress, notify]
   );

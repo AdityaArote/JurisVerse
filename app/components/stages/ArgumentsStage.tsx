@@ -1,27 +1,80 @@
 "use client";
 
 import { useState } from "react";
+import { UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
 import type {
   CameraPreset,
   ConfidenceLevel,
   LandmarkCase,
   LearningMode,
   PredictionRecord,
+  RoleType,
 } from "@/app/types/case";
-import { CheckCircle2, Compass, Lock, Scale } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Compass, Gavel, Info, Lock, Scale } from "lucide-react";
+
+const DOCTRINE_KEYWORDS = [
+  "article",
+  "art.",
+  "section",
+  "sec.",
+  "crpc",
+  "bnss",
+  "passports act",
+  "cedaw",
+  "posh",
+  "constitution",
+  "natural justice",
+  "audi alteram",
+  "golden triangle",
+  "due process",
+  "fair",
+  "reasonable",
+  "arbitrary",
+  "basic structure",
+  "judicial review",
+  "amend",
+  "public duty",
+  "nuisance",
+  "dignity",
+  "legislative vacuum",
+  "equality",
+  "liberty",
+  "gopalan",
+  "golaknath",
+  "satwant",
+  "preamble",
+  "exhibit",
+  "precedent",
+  "writ",
+];
+
+function hasLegalAnchor(text: string, caseItem: LandmarkCase): boolean {
+  const lower = text.toLowerCase();
+  if (/\b(?:art(?:icle)?|sec(?:tion)?)\.?\s*\d+/i.test(lower)) return true;
+  if (DOCTRINE_KEYWORDS.some((kw) => lower.includes(kw))) return true;
+  const exhibitTokens = caseItem.exhibits
+    .filter((ex) => !ex.postPronouncementOnly)
+    .flatMap((ex) => ex.title.toLowerCase().split(/\W+/))
+    .filter((w) => w.length >= 5);
+  return exhibitTokens.some((tok) => lower.includes(tok));
+}
 
 interface ArgumentsStageProps {
   caseItem: LandmarkCase;
   mode: LearningMode;
   plainEnglish: boolean;
+  selectedRole: RoleType | null;
   theoryChoices: Record<string, string>;
   prediction: PredictionRecord | null;
   judgmentRevealed: boolean;
+  onSelectRole: (role: RoleType) => void;
   onSetTheoryChoice: (decisionId: string, optionId: string) => void;
   onSubmitPrediction: (
     choiceId: string,
     confidence: ConfidenceLevel,
-    isCorrect: boolean
+    isCorrect: boolean,
+    reason: string,
+    roleAtPredict: RoleType
   ) => void;
   onFocusCamera: (preset: CameraPreset) => void;
   onContinue: () => void;
@@ -31,33 +84,52 @@ export function ArgumentsStage({
   caseItem,
   mode,
   plainEnglish,
+  selectedRole,
   theoryChoices,
   prediction,
   judgmentRevealed,
+  onSelectRole,
   onSetTheoryChoice,
   onSubmitPrediction,
   onFocusCamera,
   onContinue,
 }: ArgumentsStageProps) {
   const [activeSide, setActiveSide] = useState<"petitioner" | "state">("petitioner");
+  const [roleDraft, setRoleDraft] = useState<RoleType>(
+    prediction?.roleAtPredict || selectedRole || "petitioner"
+  );
   const [selectedChoiceId, setSelectedChoiceId] = useState<string>(
     prediction?.choiceId || ""
   );
   const [confidence, setConfidence] = useState<ConfidenceLevel>(
     prediction?.confidence || "sure"
   );
+  const [reason, setReason] = useState<string>(prediction?.reason || "");
+  const [showDocketNote, setShowDocketNote] = useState(true);
 
   const showPlain = mode === "learn" && plainEnglish;
+  const effectiveRole: RoleType = prediction?.roleAtPredict || selectedRole || roleDraft;
+  const isJudge = effectiveRole === "judge";
+  const reasonTrimmed = reason.trim();
+  const reasonValid = reasonTrimmed.length >= 25;
+  const reasonHasAnchor = hasLegalAnchor(reasonTrimmed, caseItem);
 
   const switchSide = (side: "petitioner" | "state") => {
     setActiveSide(side);
     onFocusCamera(side);
   };
 
+  const handleChoosePredictRole = (role: RoleType) => {
+    if (prediction) return;
+    setRoleDraft(role);
+    onSelectRole(role);
+    onFocusCamera(role === "judge" ? "bench" : role);
+  };
+
   const handleLockPrediction = () => {
     const opt = caseItem.predictionOptions.find((o) => o.id === selectedChoiceId);
-    if (!opt) return;
-    onSubmitPrediction(opt.id, confidence, opt.isCorrect);
+    if (!opt || !reasonValid) return;
+    onSubmitPrediction(opt.id, confidence, opt.isCorrect, reasonTrimmed, effectiveRole);
   };
 
   const chosenPredictionOpt = caseItem.predictionOptions.find(
@@ -197,22 +269,112 @@ export function ArgumentsStage({
         </aside>
       </div>
 
-      {/* Step 1: PREDICT BEFORE REVEAL */}
+      {/* Step 1: ROLE-AWARE PREDICT BEFORE HEARING */}
       <div className="rounded-[4px] border border-[rgba(194,162,109,0.5)] bg-[#12100E] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 font-mono-citation text-[#C2A26D]">
-            <Compass className="h-4 w-4" />
-            Step 1 of Loop · Predict the Ruling Before Hearing
+            {isJudge ? <Gavel className="h-4 w-4" /> : <Compass className="h-4 w-4" />}
+            {isJudge
+              ? "Bench Preparation · Tentative Judicial View Before Hearing"
+              : "Counsel Preparation · Pre-Hearing Case Theory"}
           </div>
-          {!judgmentRevealed && (
-            <span className="inline-flex items-center gap-1 font-mono-citation text-[10px] text-[#9A9286]">
-              <Lock className="h-3 w-3" /> Judgment stays sealed until Stage 4 Argue
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowDocketNote((v) => !v)}
+              className="inline-flex items-center gap-1 font-mono-citation text-[10px] text-[#9A9286] transition hover:text-[#C2A26D]"
+            >
+              <Info className="h-3 w-3" /> {caseItem.proceeding.benchComposition.label}
+            </button>
+            {!judgmentRevealed && (
+              <span className="inline-flex items-center gap-1 font-mono-citation text-[10px] text-[#9A9286]">
+                <Lock className="h-3 w-3" /> Ruling sealed until Pronouncement
+              </span>
+            )}
+          </div>
         </div>
 
-        <h3 className="font-serif-display mt-2.5 text-xl font-normal text-[#EFEAE0] sm:text-2xl">
-          {caseItem.predictionPrompt}
+        {showDocketNote && (
+          <div className="mt-3 space-y-2 rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-3.5 text-xs text-[#9A9286]">
+            <div className="flex flex-wrap items-center gap-2 font-medium text-[#EFEAE0]">
+              <span>{caseItem.proceeding.docketReference}</span>
+              {caseItem.proceeding.docketReference.includes("TODO-verify") && (
+                <UnverifiedBadge />
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span>{caseItem.proceeding.benchComposition.constitutionalProvision}</span>
+              {caseItem.proceeding.benchComposition.verificationStatus === "TODO-verify" && (
+                <UnverifiedBadge label="Bench Roster Unverified" />
+              )}
+            </div>
+            {caseItem.proceeding.appearances.length > 0 && (
+              <div className="grid grid-cols-1 gap-2 border-t border-[rgba(239,234,224,0.1)] pt-2 sm:grid-cols-2">
+                {caseItem.proceeding.appearances.map((appRec, idx) => (
+                  <div key={idx} className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#EFEAE0]">
+                      <span>{appRec.partyLabel}</span>
+                      {appRec.verificationStatus === "TODO-verify" && <UnverifiedBadge />}
+                    </div>
+                    <p className="text-[11px] text-[#9A9286]">{appRec.counselSummary}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {caseItem.proceeding.benchComposition.verifyNote && (
+              <p className="text-[11px] text-[#C2A26D]/85">
+                {caseItem.proceeding.benchComposition.verifyNote}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Role Selector for Predict Framing */}
+        <div className="mt-4 rounded-[3px] border border-[rgba(239,234,224,0.14)] bg-[#1B1815] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono-citation text-[10px] text-[#C2A26D]">
+              Proceeding Role at Bar / Bench
+            </span>
+            {prediction && (
+              <span className="font-mono-citation text-[10px] text-[#9A9286]">
+                Locked as {effectiveRole.toUpperCase()}
+              </span>
+            )}
+          </div>
+          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {caseItem.roles.map((r) => {
+              const selected = effectiveRole === r.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  disabled={Boolean(prediction)}
+                  onClick={() => handleChoosePredictRole(r.id)}
+                  className={`rounded-[3px] border px-3 py-2 text-left transition ${
+                    selected
+                      ? "border-[#C2A26D] bg-[#12100E] text-[#EFEAE0]"
+                      : "border-[rgba(239,234,224,0.12)] bg-[#12100E]/60 text-[#9A9286] hover:border-[rgba(239,234,224,0.28)]"
+                  } disabled:cursor-default`}
+                >
+                  <div className="font-mono-citation text-[10px] text-[#C2A26D]">
+                    {r.id === "judge" ? "BENCH · TENTATIVE VIEW" : "COUNSEL · CASE THEORY"}
+                  </div>
+                  <div className="mt-0.5 text-xs font-medium">{r.label}</div>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2.5 text-xs leading-relaxed text-[#9A9286]">
+            {isJudge
+              ? "As a sitting Judge prior to hearing Counsel, record your tentative judicial leaning on the constitutional question—you will re-evaluate after oral arguments and author your own opinion before pronouncement."
+              : "As Counsel preparing for hearing, commit to the case theory and anticipated outcome your written submissions and oral arguments must defend."}
+          </p>
+        </div>
+
+        <h3 className="font-serif-display mt-4 text-xl font-normal text-[#EFEAE0] sm:text-2xl">
+          {isJudge
+            ? `Tentative Bench View: ${caseItem.predictionPrompt.replace(/^Before the (?:\d+-Judge )?Bench rules:\s*/i, "")}`
+            : caseItem.predictionPrompt}
         </h3>
 
         <div className="mt-4 space-y-2.5">
@@ -245,66 +407,113 @@ export function ArgumentsStage({
           })}
         </div>
 
-        {/* Confidence Selector */}
+        {/* One-Line Reason & Confidence Selector */}
         {!prediction ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(239,234,224,0.12)] pt-4">
-            <div className="flex items-center gap-3">
-              <span className="font-mono-citation text-[10px] text-[#9A9286]">
-                How confident are you?
+          <div className="mt-4 space-y-4 border-t border-[rgba(239,234,224,0.12)] pt-4">
+            <label className="block">
+              <span className="flex items-center justify-between font-mono-citation text-[10px] text-[#C2A26D]">
+                <span>
+                  {isJudge
+                    ? "Required: One-line basis for your tentative view"
+                    : "Required: One-line rationale for your case theory"}
+                </span>
+                <span className={reasonValid ? "text-[#84b891]" : "text-[#9A9286]"}>
+                  {reasonTrimmed.length}/25+ chars
+                </span>
               </span>
-              <div className="inline-flex rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#1B1815] p-0.5">
-                {(["sure", "unsure"] as const).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setConfidence(lvl)}
-                    className={`rounded-[2px] px-3 py-1 font-mono-citation text-[10px] transition ${
-                      confidence === lvl
-                        ? "bg-[#C2A26D] text-[#12100E]"
-                        : "text-[#9A9286] hover:text-[#EFEAE0]"
-                    }`}
-                  >
-                    {lvl === "sure" ? "Sure" : "Unsure"}
-                  </button>
-                ))}
-              </div>
-            </div>
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={260}
+                placeholder={
+                  isJudge
+                    ? "e.g., Statutory procedure under the Act affecting Article 21 liberty still demands fair natural justice..."
+                    : "e.g., Impounding liberty without reasons fails fair procedure under Articles 14, 19, and 21..."
+                }
+                className="mt-2 w-full rounded-[3px] border border-[rgba(239,234,224,0.18)] bg-[#1B1815] px-3 py-2 text-xs text-[#EFEAE0] placeholder:text-[#9A9286]/65 outline-none focus:border-[#C2A26D]"
+              />
+              {reasonValid && !reasonHasAnchor && (
+                <div className="mt-2 flex items-start gap-1.5 rounded-[3px] border border-[#C2A26D]/40 bg-[#C2A26D]/10 px-2.5 py-1.5 text-[11px] text-[#C2A26D]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Tip: Reference a constitutional Article, doctrine, or Case Exhibit to sharpen your legal basis — you can still lock your response as written.
+                  </span>
+                </div>
+              )}
+            </label>
 
-            <button
-              type="button"
-              disabled={!selectedChoiceId}
-              onClick={handleLockPrediction}
-              className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Lock Prediction &amp; Prepare Argument →
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="font-mono-citation text-[10px] text-[#9A9286]">
+                  How confident are you?
+                </span>
+                <div className="inline-flex rounded-[3px] border border-[rgba(239,234,224,0.16)] bg-[#1B1815] p-0.5">
+                  {(["sure", "unsure"] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setConfidence(lvl)}
+                      className={`rounded-[2px] px-3 py-1 font-mono-citation text-[10px] transition ${
+                        confidence === lvl
+                          ? "bg-[#C2A26D] text-[#12100E]"
+                          : "text-[#9A9286] hover:text-[#EFEAE0]"
+                      }`}
+                    >
+                      {lvl === "sure" ? "Sure" : "Unsure"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={!selectedChoiceId || !reasonValid}
+                onClick={handleLockPrediction}
+                className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {isJudge
+                  ? "Lock Tentative View & Convene Proceeding →"
+                  : "Lock Case Theory & Enter Proceedings →"}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(239,234,224,0.12)] pt-4">
             <div className="flex items-start gap-2 text-xs text-[#C2A26D]">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                Prediction locked ({prediction.confidence.toUpperCase()}):{" "}
-                <strong className="font-medium text-[#EFEAE0]">
-                  {chosenPredictionOpt?.label}
-                </strong>
+              <div className="space-y-1">
+                <div>
+                  {prediction.frameKind === "judge_tentative_view"
+                    ? "Tentative Bench View locked"
+                    : "Pre-Hearing Case Theory locked"}{" "}
+                  ({prediction.confidence.toUpperCase()}):{" "}
+                  <strong className="font-medium text-[#EFEAE0]">
+                    {chosenPredictionOpt?.label}
+                  </strong>
+                </div>
+                {prediction.reason && (
+                  <p className="text-[#EFEAE0]/80 italic">
+                    &ldquo;{prediction.reason}&rdquo;
+                  </p>
+                )}
                 {judgmentRevealed && chosenPredictionOpt && (
                   <span className="mt-1 block text-[#9A9286]">
                     {chosenPredictionOpt.explanation}
                   </span>
                 )}
-              </span>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => {
-                onFocusCamera("podium");
+                onFocusCamera(isJudge ? "bench" : "podium");
                 onContinue();
               }}
               className="rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium tracking-wide text-[#12100E] transition hover:bg-[#C2A26D]"
             >
-              Enter Live Hearing &amp; Argue →
+              Enter Supreme Court Proceedings →
             </button>
           </div>
         )}

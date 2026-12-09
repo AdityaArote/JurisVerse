@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { LandmarkCase, LearningMode } from "@/app/types/case";
+import { UnverifiedBadge } from "@/app/components/ui/UnverifiedBadge";
 import {
   AlertTriangle,
   BookOpen,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   FileText,
   Info,
+  Lock,
   SearchCheck,
 } from "lucide-react";
 
@@ -18,6 +20,7 @@ interface FactsExhibitsStageProps {
   caseItem: LandmarkCase;
   mode: LearningMode;
   plainEnglish: boolean;
+  judgmentRevealed: boolean;
   onTogglePlainEnglish: () => void;
   onOpenGlossary: () => void;
   preTestCompleted: boolean;
@@ -33,6 +36,7 @@ export function FactsExhibitsStage({
   caseItem,
   mode,
   plainEnglish,
+  judgmentRevealed,
   onTogglePlainEnglish,
   onOpenGlossary,
   preTestCompleted,
@@ -125,9 +129,17 @@ export function FactsExhibitsStage({
       {/* Updated Law Note (e.g. Ratlam CrPC s.133 -> BNSS s.152) */}
       {caseItem.updatedLawNote && (
         <div className="rounded-[3px] border border-[#C2A26D]/55 bg-[#12100E] p-4">
-          <div className="flex items-center gap-2 font-mono-citation text-[10px] text-[#C2A26D]">
-            <Info className="h-3.5 w-3.5" />
-            {caseItem.updatedLawNote.title} · Effective {caseItem.updatedLawNote.effectiveDate}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-mono-citation text-[10px] text-[#C2A26D]">
+              <Info className="h-3.5 w-3.5" />
+              {caseItem.updatedLawNote.title} · Effective {caseItem.updatedLawNote.effectiveDate}
+            </div>
+            {caseItem.updatedLawNote.todoVerify && (
+              <UnverifiedBadge
+                label="Unverified Text Parity"
+                title={caseItem.updatedLawNote.todoVerify}
+              />
+            )}
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-[#EFEAE0]/90">
             <strong className="font-medium text-[#EFEAE0]">
@@ -201,17 +213,19 @@ export function FactsExhibitsStage({
             {caseItem.exhibits.map((exhibit) => {
               const selected = selectedExhibit?.id === exhibit.id;
               const collected = collectedExhibits.includes(exhibit.id);
+              const isSealedPost = Boolean(exhibit.postPronouncementOnly && !judgmentRevealed);
               return (
                 <button
                   key={exhibit.id}
                   type="button"
                   onClick={() => setSelectedExhibitId(exhibit.id)}
-                  className={`rounded-[3px] border px-2.5 py-1.5 text-xs font-normal transition ${
+                  className={`inline-flex items-center gap-1 rounded-[3px] border px-2.5 py-1.5 text-xs font-normal transition ${
                     selected
                       ? "border-[#EFEAE0] bg-[#EFEAE0] text-[#12100E]"
                       : "border-[rgba(239,234,224,0.14)] bg-[#1B1815] text-[#9A9286] hover:border-[rgba(194,162,109,0.45)] hover:text-[#EFEAE0]"
                   }`}
                 >
+                  {isSealedPost && <Lock className="h-3 w-3 opacity-70" />}
                   {collected ? "✓ " : ""}
                   {exhibit.title}
                 </button>
@@ -220,17 +234,36 @@ export function FactsExhibitsStage({
           </div>
 
           {selectedExhibit && (
+            selectedExhibit.postPronouncementOnly && !judgmentRevealed ? (
+              <div className="mt-4 rounded-[3px] border border-[rgba(194,162,109,0.35)] bg-[#1B1815] p-5 text-center">
+                <Lock className="mx-auto h-5 w-5 text-[#C2A26D]" />
+                <div className="mt-2 font-mono-citation text-[10px] text-[#C2A26D]">
+                  Post-Pronouncement Authority · Sealed Before Phase F
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#9A9286]">
+                  &ldquo;{selectedExhibit.title}&rdquo; summarizes post-judgment directions and developments, so it unlocks automatically after Open-Court Pronouncement (Phase F) to protect your unassisted prediction.
+                </p>
+              </div>
+            ) : (
             <div className="mt-4 space-y-3.5 rounded-[3px] border border-[rgba(239,234,224,0.12)] bg-[#1B1815] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`rounded-[2px] border px-2 py-0.5 font-mono-citation text-[10px] ${
-                    selectedExhibit.classification === "Historical fact"
-                      ? "border-[rgba(194,162,109,0.4)] bg-[#12100E] text-[#C2A26D]"
-                      : "border-[rgba(239,234,224,0.2)] bg-[#12100E] text-[#EFEAE0]"
-                  }`}
-                >
-                  {selectedExhibit.classification}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-[2px] border px-2 py-0.5 font-mono-citation text-[10px] ${
+                      selectedExhibit.classification === "Historical fact"
+                        ? "border-[rgba(194,162,109,0.4)] bg-[#12100E] text-[#C2A26D]"
+                        : "border-[rgba(239,234,224,0.2)] bg-[#12100E] text-[#EFEAE0]"
+                    }`}
+                  >
+                    {selectedExhibit.classification}
+                  </span>
+                  {selectedExhibit.sourceUrl.endsWith("main.sci.gov.in/") && (
+                    <UnverifiedBadge
+                      label="Pinpoint Locator Unverified"
+                      title="Generic Supreme Court portal link — pinpoint SCR/SCC paragraph locator TODO-verify"
+                    />
+                  )}
+                </div>
                 <a
                   href={selectedExhibit.sourceUrl}
                   target="_blank"
@@ -278,6 +311,7 @@ export function FactsExhibitsStage({
                 </button>
               </div>
             </div>
+            )
           )}
         </div>
       </div>
@@ -300,11 +334,18 @@ export function FactsExhibitsStage({
               <p className="mt-1 text-xs font-medium leading-snug text-[#EFEAE0]">
                 {item.myth}
               </p>
-              <div className="mt-2.5 font-mono-citation text-[9px] text-[#84b891]">
-                Constitutional Reality
+              <div className="mt-2.5 flex items-center gap-1.5 font-mono-citation text-[9px] text-[#84b891]">
+                {!judgmentRevealed && <Lock className="h-3 w-3 text-[#C2A26D]" />}
+                <span>
+                  {judgmentRevealed
+                    ? "Constitutional Reality"
+                    : "Answer Unlocks at Pronouncement (Phase F)"}
+                </span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[#9A9286]">
-                {item.reality}
+                {judgmentRevealed
+                  ? item.reality
+                  : "Form your own view before seeing the Court's resolution in Stage 4 / Phase F."}
               </p>
             </div>
           ))}

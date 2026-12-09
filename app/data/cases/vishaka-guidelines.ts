@@ -64,14 +64,14 @@ export const vishakaCase: LandmarkCase = {
     },
     {
       id: "art141",
-      title: "Articles 32 & 141 — Enforceable Judicial Guidelines",
+      title: "Articles 32 & 141 — Supreme Court Writ & Law Declaration",
       classification: "Primary law",
       summary:
-        "Summary: Article 32 empowers enforcement of Fundamental Rights, and Article 141 makes Supreme Court declarations binding law across India.",
+        "Summary: Article 32 empowers citizens to petition the Supreme Court directly to enforce Fundamental Rights, and Article 141 declares Supreme Court law binding on all courts in India.",
       plainEnglish:
-        "Article 32 lets citizens ask the Supreme Court to protect rights, and Article 141 makes the Court's rules binding nationwide.",
+        "Article 32 lets citizens ask the Supreme Court to protect rights, and Article 141 makes Supreme Court declarations binding across India.",
       extract:
-        "Summary: Until Parliament enacts suitable legislation, the Vishaka Guidelines operated as binding law under Article 141.",
+        "Summary: At issue in Vishaka was whether Articles 32 and 141 authorize enforceable judicial directions when Parliament has not yet enacted a statute protecting a Fundamental Right.",
       sourceLabel: "Constitution of India",
       sourceLocator: "Articles 32 & 141",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
@@ -117,6 +117,7 @@ export const vishakaCase: LandmarkCase = {
       sourceLabel: "Parliament of India",
       sourceLocator: "Act 14 of 2013",
       sourceUrl: "https://www.indiacode.nic.in/",
+      postPronouncementOnly: true,
     },
   ],
   storyboard: [
@@ -455,6 +456,98 @@ export const vishakaCase: LandmarkCase = {
     takeaway:
       "Vishaka (1997) transformed workplace safety in India and demonstrated creative constitutional enforcement.",
     officialPdfUrl: "https://main.sci.gov.in/",
+    holdingSources: [
+      {
+        holdingIndex: 0,
+        exhibitId: "art15-19-21",
+        citationNote: "Workplace sexual harassment as violation of Articles 14, 15, 19(1)(g), and 21",
+      },
+      {
+        holdingIndex: 1,
+        exhibitId: "cedaw",
+        citationNote: "Harmonious reliance on ratified CEDAW international norms in absence of conflicting domestic law",
+      },
+      {
+        holdingIndex: 2,
+        exhibitId: "art141",
+        citationNote: "Binding Vishaka Guidelines issued under Articles 32 & 141 until POSH Act, 2013",
+      },
+    ],
+  },
+  proceeding: {
+    templateId: "pil_writ_art32",
+    recordStatus: "stub",
+    docketReference: "TODO-verify: Article 32 PIL docket number against (1997) 6 SCC 241 / AIR 1997 SC 3011",
+    benchComposition: {
+      label: "3-Judge Bench (CJI J.S. Verma + 2 co-Judges TODO-verify)",
+      constitutionalProvision: "Article 32 & Article 141 PIL Bench (<5 Judges; not Art. 145(3) Constitution Bench)",
+      justices: [
+        "Chief Justice J.S. Verma",
+        "TODO-verify: Co-sitting 2 Justices from (1997) 6 SCC 241",
+      ],
+      verificationStatus: "TODO-verify",
+      verifyNote: "Stub record: verify co-sitting 2 Justices, docket number, dates, counsel, and amici/interveners from (1997) 6 SCC 241.",
+    },
+    preHearing: {
+      filingMode: "TODO-verify: Article 32 PIL Writ Petition AoR & filing particulars",
+      aorAndScrutinyNote: "TODO-verify: Registry scrutiny & PIL listing order.",
+      listingAndNoticeNote: "TODO-verify: Notice to State of Rajasthan & Union of India dates.",
+      pleadingsExchangeNote: "TODO-verify: Counter-affidavit / intervention pleadings from official report.",
+      benchConstitutionNote: "Stub: Heard by a 3-Judge Bench led by CJI J.S. Verma under Articles 32 & 141.",
+      todoVerifyItems: [
+        "TODO-verify: Exact PIL Writ Petition docket number, dates, and Supreme Court PIL guidelines/Rules applicable in 1997.",
+      ],
+    },
+    filings: {
+      synopsisTitle: "Vishaka — Stub Chronology (Pending Primary Report Verification)",
+      listOfDatesSummary: [
+        { dateLabel: "1992–1997 (TODO-verify)", event: "PIL filed under Article 32 following assault on Bhanwari Devi.", verificationStatus: "TODO-verify" },
+        { dateLabel: "1997 (TODO-verify exact date)", event: "3-Judge Bench pronounced Vishaka Guidelines under Article 141.", verificationStatus: "TODO-verify" },
+        { dateLabel: "2013", event: "Enactment of POSH Act, 2013 (exact commencement date TODO-verify).", verificationStatus: "TODO-verify" },
+      ],
+      authoritiesCompilationIds: ["art15-19-21", "art141", "cedaw", "bhanwari-pil"],
+    },
+    appearances: [
+      {
+        side: "petitioner",
+        partyLabel: "Petitioners (Vishaka & Women's Organisations)",
+        counselSummary: "TODO-verify: Counsel & AoR names from (1997) 6 SCC 241",
+        verificationStatus: "TODO-verify",
+      },
+      {
+        side: "respondent",
+        partyLabel: "Respondents (State of Rajasthan & Union of India)",
+        counselSummary: "TODO-verify: Counsel & Law Officer names from (1997) 6 SCC 241",
+        verificationStatus: "TODO-verify",
+      },
+    ],
+    hasInterveners: false,
+    intervenerSummary: "TODO-verify: Check official judgment report for any formal interveners / Amicus Curiae before activating intervener phase.",
+    opinions: [
+      {
+        id: "vk-op-unanimous",
+        author: "CJI J.S. Verma (co-Justices & unanimity TODO-verify)",
+        stance: "unanimous",
+        voteLabel: "3-Judge Bench",
+        summary:
+          "Summary: Declared workplace sexual harassment violative of Articles 14, 15, 19(1)(g), and 21 and laid down binding Vishaka Guidelines under Article 141 aided by CEDAW.",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Stub: verify co-Justices and full judgment text structure in (1997) 6 SCC 241.",
+      },
+    ],
+    postJudgment: {
+      operativeOrder:
+        "TODO-verify exact operative paragraphs of the Vishaka Guidelines from AIR 1997 SC 3011.",
+      consequence:
+        "Summary: Binding workplace guidelines under Article 141 until Parliamentary legislation.",
+      laterDevelopments: [
+        "Enactment of POSH Act, 2013 (Act 14 of 2013; exact commencement date TODO-verify).",
+      ],
+      doctrineLinkNote: "Completes Maneka (1978) → Ratlam (1980) → Vishaka (1997) in Doctrine Map.",
+    },
+    todoVerify: [
+      "Vishaka stub: Verify PIL Writ Petition docket no., dates, other 2 Justices, counsel/amici names in (1997) 6 SCC 241, and POSH Act commencement date.",
+    ],
   },
   roles: [
     {

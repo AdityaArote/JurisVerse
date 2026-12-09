@@ -24,7 +24,8 @@ export const ratlamCase: LandmarkCase = {
     newProvision: "Section 152 of the Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS)",
     effectiveDate: "1 July 2024",
     summary:
-      "Note for current practice: From 1 July 2024, the CrPC was replaced by the BNSS. Section 152 BNSS carries forward the Magistrate's conditional order power for removing public nuisances (substantively mirroring Section 133 CrPC). The Ratlam precedent governing mandatory civic duty remains binding.",
+      "Note for current practice: From 1 July 2024, the CrPC was replaced by the BNSS; Section 152 BNSS carries forward the Magistrate's conditional order power for removing public nuisances (substantively corresponding to Section 133 CrPC).",
+    todoVerify: "TODO-verify: Cross-check Section 152 BNSS text line-by-line against Gazette Bare Act vs. Section 133 CrPC.",
   },
   commonMisconceptions: [
     {
@@ -125,6 +126,7 @@ export const ratlamCase: LandmarkCase = {
       sourceLabel: "Supreme Court Judgment",
       sourceLocator: "Operative Directions",
       sourceUrl: "https://main.sci.gov.in/",
+      postPronouncementOnly: true,
     },
   ],
   storyboard: [
@@ -463,6 +465,98 @@ export const ratlamCase: LandmarkCase = {
     takeaway:
       "Ratlam Municipality (1980) turned criminal nuisance law into a vibrant constitutional tool for environmental and civic accountability.",
     officialPdfUrl: "https://main.sci.gov.in/",
+    holdingSources: [
+      {
+        holdingIndex: 0,
+        exhibitId: "municipal-act",
+        citationNote: "Mandatory municipal sanitation duty overriding plea of lack of funds",
+      },
+      {
+        holdingIndex: 1,
+        exhibitId: "sec133",
+        citationNote: "Magistrate order under Section 133 CrPC (now Section 152 BNSS from 1 July 2024)",
+      },
+      {
+        holdingIndex: 2,
+        exhibitId: "art21-dignity",
+        citationNote: "Public health & sanitation connected to Article 21 human dignity",
+      },
+    ],
+  },
+  proceeding: {
+    templateId: "criminal_appeal_art136",
+    recordStatus: "stub",
+    docketReference: "TODO-verify: Appeal / SLP docket number against AIR 1980 SC 1622 / (1980) 4 SCC 162",
+    benchComposition: {
+      label: "2-Judge Bench (Justice V.R. Krishna Iyer + co-Judge TODO-verify)",
+      constitutionalProvision: "Appellate / Criminal Appeal jurisdiction (TODO-verify exact jurisdiction & rules)",
+      justices: [
+        "Justice V.R. Krishna Iyer",
+        "TODO-verify: 2nd sitting Justice from (1980) 4 SCC 162",
+      ],
+      verificationStatus: "TODO-verify",
+      verifyNote: "Stub record: verify exact docket, co-sitting Justice, lower court/High Court appeal chain, dates, and counsel from (1980) 4 SCC 162.",
+    },
+    preHearing: {
+      filingMode: "TODO-verify: SLP / Criminal Appeal filing details by Municipal Council, Ratlam",
+      aorAndScrutinyNote: "TODO-verify: Registry scrutiny and High Court judgment details.",
+      listingAndNoticeNote: "TODO-verify: Special Leave / notice dates to Vardhichand & Respondents.",
+      pleadingsExchangeNote: "TODO-verify: Appellant & Respondent written pleadings summary from report.",
+      benchConstitutionNote: "Stub: Heard by a 2-Judge Bench (not an Art. 145(3) Constitution Bench).",
+      todoVerifyItems: [
+        "TODO-verify: Exact docket number, lower court & High Court procedural history, and Supreme Court hearing dates.",
+        "TODO-verify: Cross-check Section 152 BNSS, 2023 wording against Gazette bare Act.",
+      ],
+    },
+    filings: {
+      synopsisTitle: "Ratlam Municipality — Stub Chronology (Pending Primary Report Verification)",
+      listOfDatesSummary: [
+        { dateLabel: "Pre-1980 (TODO-verify)", event: "SDM initiated Section 133 CrPC nuisance proceedings on residents' petition.", verificationStatus: "TODO-verify" },
+        { dateLabel: "1980 (TODO-verify dates)", event: "2-Judge Supreme Court Bench decided appeal.", verificationStatus: "TODO-verify" },
+        { dateLabel: "1 July 2024", event: "BNSS replaced CrPC (Sec. 133 CrPC → Sec. 152 BNSS — text parity TODO-verify).", verificationStatus: "TODO-verify" },
+      ],
+      authoritiesCompilationIds: ["sec133", "municipal-act", "ward12", "art21-dignity"],
+    },
+    appearances: [
+      {
+        side: "petitioner",
+        partyLabel: "Appellant (Municipal Council, Ratlam)",
+        counselSummary: "TODO-verify: Counsel & AoR names from (1980) 4 SCC 162",
+        verificationStatus: "TODO-verify",
+      },
+      {
+        side: "respondent",
+        partyLabel: "Respondents (Vardhichand & Residents)",
+        counselSummary: "TODO-verify: Counsel & AoR names from (1980) 4 SCC 162",
+        verificationStatus: "TODO-verify",
+      },
+    ],
+    hasInterveners: false,
+    opinions: [
+      {
+        id: "rt-op-main",
+        author: "Justice V.R. Krishna Iyer (co-Judge concurrence TODO-verify)",
+        stance: "unanimous",
+        voteLabel: "2-Judge Bench (verify unanimity)",
+        summary:
+          "Summary: Rejected budget insufficiency as an excuse to avoid mandatory public-health sanitation duties and upheld time-bound Sec. 133 CrPC enforcement.",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Stub: verify co-Judge agreement and exact compliance schedule from official judgment.",
+      },
+    ],
+    postJudgment: {
+      operativeOrder:
+        "TODO-verify exact operative timetable/compliance intervals from AIR 1980 SC 1622.",
+      consequence:
+        "Summary: Confirmed mandatory municipal sanitation duties over fiscal inability pleas.",
+      laterDevelopments: [
+        "Statutory successor: Section 133 CrPC → Section 152 BNSS effective 1 July 2024 (TODO-verify bare Act parity).",
+      ],
+      doctrineLinkNote: "Links Maneka (1978) → Ratlam (1980) in Doctrine Map.",
+    },
+    todoVerify: [
+      "Ratlam stub: Verify Criminal Appeal/SLP docket no., High Court chain, all dates, 2nd Justice, counsel names, operative timetable, and Sec. 152 BNSS bare Act parity.",
+    ],
   },
   roles: [
     {

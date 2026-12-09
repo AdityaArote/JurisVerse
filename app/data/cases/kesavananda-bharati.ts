@@ -85,9 +85,9 @@ export const kesavanandaCase: LandmarkCase = {
       plainEnglish:
         "In 1967, the Court told Parliament it could not amend Fundamental Rights at all—which set up the 1973 showdown.",
       extract:
-        "Summary: Kesavananda Bharati overruled Golaknath's total prohibition while replacing it with the implied Basic Structure limitation.",
-      sourceLabel: "Supreme Court Record",
-      sourceLocator: "AIR 1967 SC 1643",
+        "Summary: Petitioners defended or built upon Golaknath's limits on amending Fundamental Rights, whereas the State asked the 13-Judge Bench to overrule Golaknath completely.",
+      sourceLabel: "Supreme Court Record (Prior Precedent)",
+      sourceLocator: "AIR 1967 SC 1643 (summary context)",
       sourceUrl: "https://main.sci.gov.in/",
     },
     {
@@ -99,9 +99,9 @@ export const kesavanandaCase: LandmarkCase = {
       plainEnglish:
         "Part of the 25th Amendment tried to stop courts from checking if a law really served its stated welfare goal.",
       extract:
-        "Summary: The 13-judge majority struck down the clause barring judicial review, affirming courts as guardians of constitutional limits.",
-      sourceLabel: "Supreme Court Judgment",
-      sourceLocator: "25th Amendment Review",
+        "Summary: The 25th Amendment inserted Article 31C declaring that laws giving effect to specified Directive Principles could not be questioned in court on that ground—raising a direct challenge under judicial review.",
+      sourceLabel: "Constitution (25th Amendment) Act, 1971",
+      sourceLocator: "25th Amendment / Article 31C",
       sourceUrl: "https://main.sci.gov.in/",
     },
     {
@@ -109,11 +109,11 @@ export const kesavanandaCase: LandmarkCase = {
       title: "Preamble & Constitutional Identity",
       classification: "Teaching note",
       summary:
-        "Summary: The Preamble's commitment to a Sovereign Democratic Republic, justice, liberty, and equality guided the implied-limits interpretation.",
+        "Summary: The Preamble proclaims India's commitment to justice, liberty, equality, and democratic republican status.",
       plainEnglish:
-        "The Preamble sets out the core identity of India's Constitution—democracy, equality, liberty, and secularism—which cannot be erased.",
+        "The Preamble sets out foundational promises of democracy, equality, and liberty—central to whether 'amend' under Article 368 stops short of erasing those pillars.",
       extract:
-        "Summary: Several majority opinions treated the Preamble as revealing the enduring basic features that amendments must leave intact.",
+        "Summary: At issue before the Bench was whether the Preamble reflects core constitutional features that ordinary Article 368 amendments cannot alter or destroy.",
       sourceLabel: "Constitution of India",
       sourceLocator: "Preamble",
       sourceUrl: "https://legislative.gov.in/constitution-of-india/",
@@ -452,6 +452,112 @@ export const kesavanandaCase: LandmarkCase = {
     takeaway:
       "Kesavananda Bharati (1973) remains the bedrock of Indian constitutionalism through the Basic Structure Doctrine.",
     officialPdfUrl: "https://main.sci.gov.in/",
+    holdingSources: [
+      {
+        holdingIndex: 0,
+        exhibitId: "art368",
+        citationNote: "Scope of Article 368 amending power & overruling of Golaknath (1967)",
+      },
+      {
+        holdingIndex: 1,
+        exhibitId: "preamble-identity",
+        citationNote: "Constitutional identity & Basic Structure boundaries",
+      },
+      {
+        holdingIndex: 2,
+        exhibitId: "art31c-review",
+        citationNote: "Invalidation of judicial-review exclusion clause in the 25th Amendment",
+      },
+    ],
+  },
+  proceeding: {
+    templateId: "constitution_bench_art32",
+    recordStatus: "stub",
+    docketReference: "Writ Petition (Civil) under Article 32 (Docket No. TODO-verify against AIR 1973 SC 1461)",
+    benchComposition: {
+      label: "13-Judge Constitution Bench",
+      constitutionalProvision: "Article 145(3), Constitution of India (largest Bench in Supreme Court history)",
+      justices: [
+        "TODO-verify: All 13 sitting Justices (Chief Justice + 12 companion Judges) and exact 7:6 alignment from AIR 1973 SC 1461",
+      ],
+      verificationStatus: "TODO-verify",
+      verifyNote: "All 13 Judge names, separate opinions, and exact 7:6 vote signatures require verification against AIR 1973 SC 1461.",
+    },
+    preHearing: {
+      filingMode: "Article 32 Writ Petition (with tagged constitutional petitions) filed via AoR",
+      aorAndScrutinyNote: "Swami Kesavananda Bharati challenged Kerala land reform laws affecting Edneer Mutt alongside the 24th, 25th, and 29th Amendments.",
+      listingAndNoticeNote: "Notice issued to State of Kerala and Union of India; matter referred to examine whether Golaknath (1967) should be reconsidered.",
+      pleadingsExchangeNote: "Union and States claimed plenary constituent power under Article 368; Petitioners argued implied structural limits preserve core identity.",
+      benchConstitutionNote: "Referred under Article 145(3) to a 13-Judge Bench (exceeding Golaknath's 11-Judge Bench); heard over 68 days.",
+      todoVerifyItems: [
+        "TODO-verify: Exact Writ Petition (Civil) number, companion petitions, and exact filing/hearing/reservation/pronouncement dates.",
+        "TODO-verify: Reference order under Supreme Court Rules, 1966 convening the 13-Judge Bench.",
+      ],
+    },
+    filings: {
+      synopsisTitle: "Kesavananda Bharati — Constitutional Amendments Synopsis & Chronology",
+      listOfDatesSummary: [
+        { dateLabel: "1967", event: "I.C. Golaknath v. State of Punjab (11-Judge Bench) barred Parliament from amending Part III Fundamental Rights.", verificationStatus: "verified-summary" },
+        { dateLabel: "1971–1972", event: "Parliament enacted the 24th, 25th & 29th Amendments; Petitioners filed Art. 32 petitions challenging them.", verificationStatus: "verified-summary" },
+        { dateLabel: "1972–1973 (68 hearing days; exact dates TODO-verify)", event: "13-Judge Constitution Bench heard oral submissions, reserved judgment, and pronounced 7:6 ruling in 1973.", verificationStatus: "TODO-verify" },
+      ],
+      authoritiesCompilationIds: ["art368", "amendments-24-25", "golaknath-1967", "art31c-review", "preamble-identity"],
+    },
+    appearances: [
+      {
+        side: "petitioner",
+        partyLabel: "Petitioners (Swami Kesavananda Bharati & Co-Petitioners)",
+        counselSummary: "Lead Senior Counsel & AoRs (names TODO-verify from AIR 1973 SC 1461)",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Verify lead counsel for Petitioners from official report.",
+      },
+      {
+        side: "respondent",
+        partyLabel: "Respondents (State of Kerala & Union of India)",
+        counselSummary: "Union Law Officers & State Counsel (names TODO-verify from AIR 1973 SC 1461)",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Verify Attorney General / State Counsel / interveners appearing.",
+      },
+    ],
+    hasInterveners: true,
+    intervenerSummary: "Tagged writ petitions & intervening State counsel addressed constituent power (exact parties/counsel TODO-verify).",
+    opinions: [
+      {
+        id: "kb-op-majority",
+        author: "7-Judge Majority on Basic Structure (TODO-verify exact Judge names & 11 separate opinions)",
+        stance: "majority",
+        voteLabel: "7:6 Majority",
+        summary:
+          "Summary: Overruled Golaknath's total ban on amending Fundamental Rights, upheld the 24th Amendment, struck down the Article 31C judicial-review bar in the 25th Amendment, and established that Article 368 cannot damage or destroy the Basic Structure.",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Verify all 13 Judge opinions, concurring blocs, and exact signatories to the Summary Order.",
+      },
+      {
+        id: "kb-op-dissent",
+        author: "6-Judge Minority on Plenary Amending Power (TODO-verify exact Judge names)",
+        stance: "dissenting",
+        voteLabel: "6-Judge Minority",
+        summary:
+          "Summary: Maintained that Article 368 contains no implied unenumerated limits and that Parliament's constituent amending power should not be constrained beyond textual procedure.",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Verify exact minority Judge authorship and points of concurrence/dissent on Article 31C.",
+      },
+    ],
+    postJudgment: {
+      operativeOrder:
+        "24th Amendment upheld; second clause of Article 31C excluding judicial review in the 25th Amendment invalidated; remaining disposal remitted (TODO-verify final writ disposal).",
+      consequence:
+        "Anchored constitutional supremacy over parliamentary majorities via the unamendable Basic Structure doctrine.",
+      laterDevelopments: [
+        "TODO-verify exact subsequent Basic Structure reaffirmations (e.g., Indira Nehru Gandhi, Minerva Mills, I.R. Coelho) and Kerala property disposal details.",
+      ],
+      doctrineLinkNote: "Links Golaknath (1967) → Kesavananda Bharati (1973) in Doctrine Map.",
+    },
+    todoVerify: [
+      "Kesavananda Bharati: Verify WP(C) docket number, tagged petitions, exact hearing span dates (68 days), reservation date, and pronouncement date.",
+      "Kesavananda Bharati: Verify all 13 Justices, each separate opinion author, and exact 7:6 vote breakdown + summary order signatories.",
+      "Kesavananda Bharati: Verify named Petitioners', Union, State, and Intervener counsel from AIR 1973 SC 1461.",
+    ],
   },
   roles: [
     {

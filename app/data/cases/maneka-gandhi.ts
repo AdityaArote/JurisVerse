@@ -123,13 +123,13 @@ export const manekaGandhiCase: LandmarkCase = {
       title: "A.K. Gopalan v. State of Madras (1950)",
       classification: "Teaching note",
       summary:
-        "Summary: Earlier precedent treated Fundamental Rights as isolated compartments; Maneka Gandhi replaced it with the Golden Triangle.",
+        "Summary: Earlier 1950 precedent read Fundamental Rights as distinct, isolated compartments (silos).",
       plainEnglish:
-        "An older 1950 case said each Fundamental Right sat in its own separate box. Maneka Gandhi rejected that and connected Articles 14, 19, and 21.",
+        "An older 1950 case said each Fundamental Right sat in its own separate box, so a validly passed law could satisfy Article 21 without testing Article 19 or fairness.",
       extract:
-        "Summary: The 7-judge bench revisited prior authorities to hold that Articles 14, 19, and 21 are mutually reinforcing rather than mutually exclusive.",
-      sourceLabel: "Supreme Court Judgment",
-      sourceLocator: "Prior authorities & analysis",
+        "Summary: Under A.K. Gopalan (1950), 'procedure established by law' meant any procedure enacted by statute, raising the key 1978 question of whether Articles 14, 19, and 21 interact.",
+      sourceLabel: "Supreme Court Record (Prior Precedent)",
+      sourceLocator: "AIR 1950 SC 27 (summary context)",
       sourceUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
     },
   ],
@@ -594,6 +594,101 @@ export const manekaGandhiCase: LandmarkCase = {
     takeaway:
       "Maneka Gandhi v. Union of India (1978) ensures that the State cannot curtail a citizen’s freedom to travel abroad without following a fair, just and reasonable procedure.",
     officialPdfUrl: "https://api.sci.gov.in/jonew/judis/5154.pdf",
+    holdingSources: [
+      {
+        holdingIndex: 0,
+        exhibitId: "article21",
+        citationNote: "Article 21 personal liberty & Satwant Singh travel-abroad precedent",
+      },
+      {
+        holdingIndex: 1,
+        exhibitId: "article19",
+        citationNote: "Golden Triangle nexus linking Articles 14, 19, and 21",
+      },
+      {
+        holdingIndex: 2,
+        exhibitId: "passports-act",
+        citationNote: "Natural justice / post-decisional hearing read into Passports Act Sec. 10(3)(c)",
+      },
+    ],
+  },
+  proceeding: {
+    templateId: "constitution_bench_art32",
+    recordStatus: "stub",
+    docketReference: "Writ Petition under Article 32 (Docket No. TODO-verify against (1978) 1 SCC 248)",
+    benchComposition: {
+      label: "7-Judge Constitution Bench",
+      constitutionalProvision: "Article 145(3), Constitution of India (min. 5 Judges for substantial constitutional questions)",
+      justices: [
+        "TODO-verify: Full 7-Justice roster and presiding CJI from AIR 1978 SC 597 / (1978) 1 SCC 248",
+      ],
+      verificationStatus: "TODO-verify",
+      verifyNote: "Exact Bench roster of 7 Justices and opinion-by-opinion authorship pending verification against official SCR/SCC report.",
+    },
+    preHearing: {
+      filingMode: "Article 32 Writ Petition filed directly in the Supreme Court via Advocate-on-Record",
+      aorAndScrutinyNote: "Writ Petition challenging the July 1977 passport impounding order placed through Registry scrutiny.",
+      listingAndNoticeNote: "Listed for preliminary hearing; notice issued to the Union of India (Ministry of External Affairs / Passport Authority).",
+      pleadingsExchangeNote: "Union of India relied on Section 10(3)(c) & 10(5) of the Passports Act, 1967; Petitioner challenged arbitrary unreasoned seizure under Arts. 14, 19 & 21.",
+      benchConstitutionNote: "Referred under Article 145(3) to a 7-Judge Constitution Bench given the direct constitutional question over A.K. Gopalan (1950) vs. Articles 14, 19, and 21.",
+      todoVerifyItems: [
+        "TODO-verify: Exact Writ Petition number, AoR names, filing/notice/counter-affidavit/rejoinder dates, and reference order.",
+        "TODO-verify: Exact Supreme Court Rules, 1966 Order/Rule provisions invoked during 1977–1978.",
+      ],
+    },
+    filings: {
+      synopsisTitle: "Maneka Gandhi — Writ Synopsis & List of Dates",
+      listOfDatesSummary: [
+        { dateLabel: "July 1977", event: "Central Government impounded Maneka Gandhi's passport under Sec. 10(3)(c) without prior notice or reasons.", verificationStatus: "verified-summary" },
+        { dateLabel: "1977–1978 (TODO-verify exact dates)", event: "Writ Petition under Article 32 filed; pleadings exchanged; referred to 7-Judge Constitution Bench.", verificationStatus: "TODO-verify" },
+        { dateLabel: "1978 (TODO-verify exact pronouncement date)", event: "Judgment pronounced; Section 10(3)(c) upheld with natural justice read in and post-decisional hearing undertaking recorded.", verificationStatus: "TODO-verify" },
+      ],
+      authoritiesCompilationIds: ["article21", "article19", "passports-act", "writ-petition", "gopalan", "passport"],
+    },
+    appearances: [
+      {
+        side: "petitioner",
+        partyLabel: "Petitioner (Maneka Gandhi)",
+        counselSummary: "Appearing Senior Counsel & AoR (names TODO-verify from (1978) 1 SCC 248)",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Verify exact Senior Counsel, junior counsel, and AoR names from official judgment header.",
+      },
+      {
+        side: "respondent",
+        partyLabel: "Respondent (Union of India)",
+        counselSummary: "Law Officers & Counsel for Union of India (names TODO-verify from (1978) 1 SCC 248)",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Verify whether Attorney General / Solicitor General / Additional Solicitor General appeared and exact names.",
+      },
+    ],
+    hasInterveners: false,
+    opinions: [
+      {
+        id: "mg-op-majority",
+        author: "Majority / Separate Concurring Opinions (TODO-verify exact Judge-by-Judge authorship)",
+        stance: "majority",
+        voteLabel: "7-Judge Bench — Overruled Gopalan silos (TODO-verify exact split/partial dissent)",
+        summary:
+          "Summary: Held that 'procedure established by law' under Article 21 cannot be arbitrary, fanciful, or oppressive; linked Articles 14, 19, and 21 (Golden Triangle); and saved Section 10(3)(c) by reading in natural justice (reasons & post-decisional hearing).",
+        verificationStatus: "TODO-verify",
+        verifyNote: "Verify exact authorship of each concurring/separate opinion and any partial dissent from AIR 1978 SC 597.",
+      },
+    ],
+    postJudgment: {
+      operativeOrder:
+        "Section 10(3)(c) was not struck down as void; the Court recorded the Union Government's undertaking to supply reasons/representation and afford a post-decisional hearing.",
+      consequence:
+        "Transformed Article 21 from formal statutory compliance under Gopalan (1950) into India's foundational substantive-due-process standard.",
+      laterDevelopments: [
+        "Expanded Article 21 jurisprudence (linking Articles 14, 19 & 21) into environmental dignity (Ratlam, 1980) and workplace safety (Vishaka, 1997).",
+      ],
+      doctrineLinkNote: "Links Gopalan (1950) → Maneka (1978) → Ratlam (1980) → Vishaka (1997) in Doctrine Map.",
+    },
+    todoVerify: [
+      "Maneka Gandhi: Verify Writ Petition docket no., exact dates of filing/notice/counter-affidavit/rejoinder/reserved/pronouncement.",
+      "Maneka Gandhi: Verify all 7 Justices on the Bench and exact authorship/dissents in AIR 1978 SC 597 / (1978) 1 SCC 248.",
+      "Maneka Gandhi: Verify named counsel and AoRs for Petitioner and Union of India, plus exact wording of Government undertaking.",
+    ],
   },
   roles: [
     {

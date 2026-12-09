@@ -8,6 +8,7 @@ import { useNarration } from "@/app/hooks/useNarration";
 import { useHearingStore } from "@/app/store/useHearingStore";
 import { HEARING_STATE_SPECS } from "@/data/courtroom/hearingStates";
 import { TopHud } from "./TopHud";
+import { UnverifiedBadge } from "./ui/UnverifiedBadge";
 import { CourtroomViewport } from "./courtroom/CourtroomViewport";
 import { HearingSessionBar } from "./hearing/HearingSessionBar";
 import { FactsExhibitsStage } from "./stages/FactsExhibitsStage";
@@ -28,6 +29,7 @@ import {
   Gavel,
   GitBranch,
   HelpCircle,
+  Lock,
   Scale,
   ScrollText,
   Shield,
@@ -165,9 +167,17 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
             <h1 className="font-serif-display text-2xl font-normal tracking-[-0.02em] text-[#EFEAE0] sm:text-4xl">
               {caseItem.name}
             </h1>
-            <p className="font-mono-citation text-[#9A9286]">
-              {caseItem.citation} · {caseItem.benchSize} · {caseItem.articles}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 font-mono-citation text-[#9A9286]">
+              <span>
+                {caseItem.citation} · {caseItem.benchSize} · {caseItem.articles}
+              </span>
+              {caseItem.proceeding.todoVerify.length > 0 && (
+                <UnverifiedBadge
+                  label="Proceeding Metadata Unverified"
+                  title={caseItem.proceeding.todoVerify.join(" | ")}
+                />
+              )}
+            </div>
           </div>
 
           <div className="flex flex-col items-end gap-2.5">
@@ -235,6 +245,9 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
                     {s.id === "roleplay" && <Gavel className="h-3.5 w-3.5" />}
                     {s.id === "quiz" && <HelpCircle className="h-3.5 w-3.5" />}
                     <span>{s.label}</span>
+                    {s.id === "quiz" && !progress.judgmentRevealed && (
+                      <Lock className="h-3 w-3 text-[#9A9286]" />
+                    )}
                     {s.id === "quiz" && progress.assessmentCompleted && (
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#C2A26D]" />
                     )}
@@ -286,6 +299,7 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               caseItem={caseItem}
               mode={store.profile.preferredMode}
               plainEnglish={plainEnglish}
+              judgmentRevealed={progress.judgmentRevealed}
               onTogglePlainEnglish={() => setPlainEnglish((v) => !v)}
               onOpenGlossary={() => setGlossaryOpen(true)}
               preTestCompleted={Boolean(store.profile.analytics.preTest)}
@@ -315,12 +329,21 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
               caseItem={caseItem}
               mode={store.profile.preferredMode}
               plainEnglish={plainEnglish}
+              selectedRole={progress.selectedRole}
               theoryChoices={progress.theoryChoices}
               prediction={progress.prediction}
               judgmentRevealed={progress.judgmentRevealed}
+              onSelectRole={(role) => store.selectRole(caseItem.slug, role)}
               onSetTheoryChoice={(dId, oId) => store.setTheoryChoice(caseItem.slug, dId, oId)}
-              onSubmitPrediction={(choiceId, confidence, isCorrect) =>
-                store.submitPrediction(caseItem.slug, choiceId, confidence, isCorrect)
+              onSubmitPrediction={(choiceId, confidence, isCorrect, reason, roleAtPredict) =>
+                store.submitPrediction(
+                  caseItem.slug,
+                  choiceId,
+                  confidence,
+                  isCorrect,
+                  reason,
+                  roleAtPredict
+                )
               }
               onFocusCamera={handlePresetFocus}
               onContinue={() => switchStage("roleplay")}
@@ -359,6 +382,10 @@ export function CaseExperienceClient({ caseItem }: { caseItem: LandmarkCase }) {
             <QuizResultsStage
               caseItem={caseItem}
               mode={store.profile.preferredMode}
+              judgmentRevealed={progress.judgmentRevealed}
+              onReturnToProceeding={() =>
+                switchStage(progress.prediction ? "roleplay" : "arguments")
+              }
               assessmentQuestionIds={progress.assessmentQuestionIds}
               assessmentAnswers={progress.assessmentAnswers}
               assessmentCompleted={progress.assessmentCompleted}

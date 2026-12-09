@@ -17,6 +17,15 @@ export type CameraPreset =
 
 export type RoleType = "petitioner" | "state" | "judge";
 
+export type ProceedingTemplateId =
+  | "constitution_bench_art32"
+  | "pil_writ_art32"
+  | "criminal_appeal_art136";
+
+export type PredictFrameKind = "counsel_case_theory" | "judge_tentative_view";
+
+export type JudgeVoteChoice = "allow" | "allow_in_part" | "dismiss";
+
 export type LearningMode = "learn" | "moot";
 
 export type ConfidenceLevel = "sure" | "unsure";
@@ -50,6 +59,7 @@ export interface PrimaryExhibit {
   sourceLabel: string;
   sourceLocator: string;
   sourceUrl: string;
+  postPronouncementOnly?: boolean;
 }
 
 export interface StoryPanel {
@@ -158,6 +168,7 @@ export interface UpdatedLawNote {
   newProvision: string;
   effectiveDate: string;
   summary: string;
+  todoVerify?: string;
 }
 
 export interface PredictionOption {
@@ -218,6 +229,71 @@ export type AssessmentQuestion =
   | FlawQuestion
   | CrossCaseQuestion;
 
+export interface CaseOpinionEntry {
+  id: string;
+  author: string;
+  stance: "majority" | "concurring" | "dissenting" | "unanimous";
+  voteLabel?: string;
+  summary: string;
+  verificationStatus: "verified-summary" | "TODO-verify";
+  verifyNote?: string;
+}
+
+export interface CaseAppearanceRecord {
+  side: "petitioner" | "respondent" | "intervener";
+  partyLabel: string;
+  counselSummary: string;
+  verificationStatus: "verified-summary" | "TODO-verify";
+  verifyNote?: string;
+}
+
+export interface CaseProceedingData {
+  templateId: ProceedingTemplateId;
+  recordStatus?: "stub" | "verified-partial";
+  docketReference: string;
+  benchComposition: {
+    label: string;
+    constitutionalProvision: string;
+    justices: string[];
+    verificationStatus: "verified-partial" | "TODO-verify";
+    verifyNote?: string;
+  };
+  preHearing: {
+    filingMode: string;
+    aorAndScrutinyNote: string;
+    listingAndNoticeNote: string;
+    pleadingsExchangeNote: string;
+    benchConstitutionNote: string;
+    todoVerifyItems: string[];
+  };
+  filings: {
+    synopsisTitle: string;
+    listOfDatesSummary: {
+      dateLabel: string;
+      event: string;
+      verificationStatus: "verified-summary" | "TODO-verify";
+    }[];
+    authoritiesCompilationIds: string[];
+  };
+  appearances: CaseAppearanceRecord[];
+  hasInterveners: boolean;
+  intervenerSummary?: string;
+  opinions: CaseOpinionEntry[];
+  postJudgment: {
+    operativeOrder: string;
+    consequence: string;
+    laterDevelopments: string[];
+    doctrineLinkNote: string;
+  };
+  todoVerify: string[];
+}
+
+export interface HoldingSourceRef {
+  holdingIndex: number;
+  exhibitId: string;
+  citationNote: string;
+}
+
 export interface LandmarkCase {
   slug: CaseSlug;
   name: string;
@@ -258,19 +334,35 @@ export interface LandmarkCase {
     plainEnglishHeadline: string;
     reasoning: string;
     holdings: string[];
+    holdingSources?: HoldingSourceRef[];
     outcome: string;
     takeaway: string;
     officialPdfUrl: string;
   };
+  proceeding: CaseProceedingData;
   roles: RoleChallenge[];
   questionBank: AssessmentQuestion[];
 }
 
 export interface PredictionRecord {
+  roleAtPredict: RoleType;
+  frameKind: PredictFrameKind;
   choiceId: string;
   confidence: ConfidenceLevel;
+  reason: string;
   isCorrect: boolean;
   submittedAt: string;
+}
+
+export interface DecorumScoreResult {
+  score: number;
+  maxScore: number;
+  addressedProperly: boolean;
+  didNotInterruptBench: boolean;
+  properCitationForm: boolean;
+  withinTimeLimit: boolean;
+  addressedAskedQuestion: boolean;
+  notes: string[];
 }
 
 export interface AuthorityPickRecord {
@@ -316,6 +408,11 @@ export interface CaseSessionProgress {
   authorityPicks: Record<string, AuthorityPickRecord>;
   writtenArgument: string;
   rubricGrade: RubricGradeResult | null;
+  decorumResult: DecorumScoreResult | null;
+  judgeOpinionDraft: string;
+  judgeVote: JudgeVoteChoice | null;
+  benchConferred: boolean;
+  postRevealReflection: string;
   assessmentQuestionIds: string[];
   assessmentAnswers: Record<string, AssessmentAnswerRecord>;
   assessmentCompleted: boolean;
@@ -359,6 +456,7 @@ export interface StudentProfile {
   institution: string;
   isGuest?: boolean;
   preferredMode: LearningMode;
+  clerkCoachEnabled?: boolean;
   xp: number;
   badges: string[];
   masteredConcepts: ConceptTag[];

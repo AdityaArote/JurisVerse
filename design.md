@@ -47,21 +47,22 @@ All animated components respect `prefers-reduced-motion: reduce` (via `useReduce
 
 ## 3. Learning Loop & Pedagogy
 
-JurisVerse implements **Predict → Argue → Reveal → Reflect → Transfer → Review**, connecting the **5 Case Workspace Stages** with the **11-Phase Directed Hearing** (`useHearingStore`):
+JurisVerse connects the **5 Case Workspace Stages** with an authentic **Indian Supreme Court Proceeding Pipeline (`A → G`)** defined in `data/courtroom/proceedingTemplates.ts` (`Constitution Bench Writ (Art. 32)`, `3-Judge PIL Writ (Art. 32)`, `Division Bench Criminal Appeal / SLP`), layered on top of **Predict → Argue → Reserve → Pronounce → Compare → Transfer → Review**:
 
 1. **Stage 01 — Facts & Exhibits (`FactsExhibitsStage.tsx`):**
-   - ≥ 5 primary exhibits per case with `plainEnglish` toggles (in Learn mode), searchable [GlossaryModal](file:///Users/adityaarote/Codes/mocoProj/app/components/modals/GlossaryModal.tsx), **Common Misconceptions** cards, optional **Baseline Pre-Test**, and Ratlam's **Updated Law Note** (**Section 133 CrPC → Section 152 BNSS, 2023**, effective 1 July 2024).
+   - ≥ 5 primary exhibits per case with `plainEnglish` toggles (in Learn mode), searchable [GlossaryModal](file:///Users/adityaarote/Codes/mocoProj/app/components/modals/GlossaryModal.tsx), **Common Misconceptions** cards (with Constitutional Reality sealed until `judgmentRevealed`), optional **Baseline Pre-Test**, `postPronouncementOnly` sealing for outcome exhibits, explicit `UnverifiedBadge` flags on unverified pinpoint citations/text parity, and Ratlam's **Updated Law Note** (**Section 133 CrPC → Section 152 BNSS, 2023**, effective 1 July 2024).
    - Passive clicks award `0 XP`.
 2. **Stage 02 — Storyboard (`StoryboardStage.tsx`):**
-   - Visual plates + Web Speech narration. **Scene 3 (*Judgment & Principle*) remains sealed** until Stage 4 reveals the ruling.
-3. **Stage 03 — Predict & Counsel Brief (`ArgumentsStage.tsx`):**
-   - Petitioner vs. State submissions, legal theory builder, and **Pre-Ruling Prediction + Confidence (`Sure` / `Unsure`)** locked prior to hearing.
+   - Visual plates + Web Speech narration. **Scene 3 (*Judgment & Principle*) remains sealed** until Stage 4 pronounces the ruling.
+3. **Stage 03 — Role-Aware Predict & Counsel Brief (`ArgumentsStage.tsx`):**
+   - Petitioner vs. State submissions, legal theory builder, visible proceeding docket/quorum/appearances inspection (`case.proceeding`) with `UnverifiedBadge` indicators on every `TODO-verify` fact, and **Role-Aware Predict** (`Judge` = *Tentative Bench View before hearing*; `Petitioner / Respondent Counsel` = *Pre-Hearing Case Theory*), requiring `Sure` / `Unsure`, a **≥ 25-character one-line legal reason**, and a non-blocking soft nudge toward citing an Article, doctrine, or exhibit.
 4. **Stage 04 — Argue, Reveal & Reflect (`RolePlayStage.tsx` + `HearingSessionBar.tsx`):**
    - Role selection (`Petitioner`, `State`, `Presiding Judge`) synced with the 11-phase hearing FSM (`data/courtroom/hearingStates.ts`).
    - **Authority Cards:** During `BENCH_QUESTIONS`, players choose from 4 case-driven Authority Cards; picks alter `persuasionScore` and `judgeMood`.
    - **Written IRAC Submission & `/api/grade`:** Evaluated on **Issue Spotted**, **Rule Stated**, **Applied to Facts**, and **Counter Anticipated** (`0–4` score) via LLM (when `GEMINI_API_KEY` or `OPENAI_API_KEY` is configured) or deterministic keyword fallback (`app/lib/rubricGrader.ts`).
    - **Stakes:** Resting the case checks `persuasionScore` against mode threshold (`48` Learn / `60` Moot). Below threshold triggers an adverse preliminary view requiring **Revise & Re-Argue**. Persuading the Bench unlocks **Reveal & Reflect** (comparing prediction + confidence + rubric score against the Supreme Court holding).
 5. **Stage 05 — Transfer & Mastery (`QuizResultsStage.tsx`):**
+   - Sealed behind `judgmentRevealed` until **Phase F (Pronouncement)** completes so holdings, outcomes, takeaways, and transfer rationales never leak early.
    - Randomized 10-question assessment drawn from each case's **12-question bank** across 5 types: `mcq`, `authority`, `transfer` (written scenario graded via rubric), `flaw`, and `crosscase`, each with `Sure`/`Unsure` confidence and response-time tracking.
    - **Mastery Seal** requires **≥ 80%** accuracy, unlocking `ConceptTag`s on the Doctrine Map.
 6. **Chambers Review & Doctrine Map:**
@@ -77,10 +78,11 @@ JurisVerse implements **Predict → Argue → Reveal → Reflect → Transfer �
 ## 4. Key Routes & Directories
 
 - `app/page.tsx` — Landing hero (3D chamber + `LayoutTextFlip` header + `GradientButton` Chambers Review + `ShinyButton` Sign In + `KineticText` heading + 4 `CometCard` + `CardSpotlight` case cards + `DoctrineMap`).
-- `app/cases/[slug]/page.tsx` → `app/components/CaseExperienceClient.tsx` — 5-stage workspace + 11-phase `HearingSessionBar`.
+- `data/courtroom/proceedingTemplates.ts` — Data-driven Sections `A`–`G` proceeding templates (`constitution_bench_art32`, `pil_writ_art32`, `criminal_appeal_art136`) with per-role actions, Clerk coaching, and scoring criteria.
+- `app/cases/[slug]/page.tsx` → `app/components/CaseExperienceClient.tsx` — 5-stage workspace + directed `HearingSessionBar`.
 - `app/api/grade/route.ts` — `POST` rubric grading endpoint.
 - `app/privacy/page.tsx` — Local storage & educational notice.
-- `app/data/cases/` — 4 landmark cases (`maneka-gandhi.ts`, `kesavananda-bharati.ts`, `ratlam-municipality.ts`, `vishaka-guidelines.ts`).
+- `app/data/cases/` — 4 landmark cases (`maneka-gandhi.ts`, `kesavananda-bharati.ts`, `ratlam-municipality.ts`, `vishaka-guidelines.ts`) with `proceeding` records, `holdingSources`, and explicit `TODO-verify` annotations.
 
 ---
 
@@ -96,4 +98,6 @@ JurisVerse implements **Predict → Argue → Reveal → Reflect → Transfer �
 - **2026-12-06 — ShinyButton on Page 1 Sign In:** Added `app/components/ui/shiny-button.tsx` (brass-themed `--x` sheen with `useReducedMotion` support) and replaced the landing header profile/sign-in button in `app/page.tsx`.
 - **2026-12-06 — KineticText on Page 2 Heading:** Added `app/components/ui/kinetic-text.tsx` and replaced `SmokeType` on `"Cases That Shaped the Republic"` in `app/page.tsx` while keeping the exact `font-serif-display` (`Cormorant Garamond`, `font-normal`, `#F3ECDD`) font style.
 - **2026-12-06 — Ceremonial Indian National Flag & Hydration Fix:** Upgraded `createIndianFlagTexture` (`2048×1368`, 24-spoke Chakra, muted palette) and `createDrapedFlag` (`3:2` `48×32` plane, hoist sleeve + brass rings, vertex-shader folds/sag/ambient sway, `MeshPhysicalMaterial` + cloth-weave normal map, shadow depth shader) in `threeHelpers.ts` + `Courtroom3DCanvas.tsx`; made `KineticText` mount-guarded for SSR hydration parity and disabled `PwaManager` Service Worker chunk caching in non-production (`sw.js` bumped to `jurisverse-pwa-v3`).
+- **2026-12-09 — Proceeding Refactor Phase 1 (Template Schema, Case Proceeding Data & Role-Aware Predict):** Created `data/courtroom/proceedingTemplates.ts` (`Constitution Bench Writ (Art. 32)`, `3-Judge PIL Writ (Art. 32)`, `Division Bench Criminal Appeal / SLP` covering Sections `A` Pre-Hearing → `G` Post-Judgment); extended `app/types/case.ts` (`CaseProceedingData`, `ProceedingTemplateId`, `PredictFrameKind`, `PredictionRecord.reason`, `DecorumScoreResult`, `judgeOpinionDraft`, `judgeVote`, `postRevealReflection`) and `useStudentStore.ts`; populated `proceeding` + `holdingSources` with explicit `TODO-verify` tags across all 4 case files; upgraded `ArgumentsStage.tsx` (with `RolePlayStage.tsx` reflection readout) to select proceeding role and capture a required one-line reason framed as *Tentative Bench View* (`Judge`) or *Pre-Hearing Case Theory* (`Counsel`).
+- **2026-12-09 — Pre-Phase-2 Fixes (Spoiler Seals, UI `Unverified` Markers, Stub Hygiene & Predict ≥25-Char Validation):** Added `app/components/ui/UnverifiedBadge.tsx`; sealed `QuizResultsStage.tsx` until `judgmentRevealed`, sealed `FactsExhibitsStage.tsx` misconception realities and `postPronouncementOnly` exhibits (`timebound-scheme`, `posh-2013`), and removed pre-F holding spoilers from Stage 1 exhibits (`maneka-gandhi.ts`, `kesavananda-bharati.ts`, `vishaka-guidelines.ts`); kept `ratlam` & `vishaka` `proceeding` records as explicit `TODO-verify` stubs; surfaced `UnverifiedBadge` visibly in `CaseExperienceClient.tsx`, `FactsExhibitsStage.tsx`, and `ArgumentsStage.tsx`; raised Predict one-line reason minimum to 25 characters with a non-blocking doctrine/Article/exhibit soft nudge.
 

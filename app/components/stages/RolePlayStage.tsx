@@ -570,8 +570,16 @@ export function RolePlayStage({
                         </span>
                       </div>
                       <p className="text-[#9A9286]">
-                        You predicted: <span className="text-[#EFEAE0]">{pickedPrediction.label}</span>
+                        {prediction.frameKind === "judge_tentative_view"
+                          ? "Tentative Bench View"
+                          : "Pre-Hearing Case Theory"}
+                        : <span className="text-[#EFEAE0]">{pickedPrediction.label}</span>
                       </p>
+                      {prediction.reason && (
+                        <p className="text-[#EFEAE0]/85 italic">
+                          Your 1-line reason: &ldquo;{prediction.reason}&rdquo;
+                        </p>
+                      )}
                       <p className="text-[#C2A26D]">{pickedPrediction.explanation}</p>
                     </div>
                   ) : (

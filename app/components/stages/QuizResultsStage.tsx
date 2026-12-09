@@ -21,6 +21,7 @@ import {
   CheckSquare,
   ClipboardCheck,
   Layers,
+  Lock,
   RotateCcw,
   Sparkles,
   XCircle,
@@ -29,6 +30,8 @@ import {
 interface QuizResultsStageProps {
   caseItem: LandmarkCase;
   mode: LearningMode;
+  judgmentRevealed: boolean;
+  onReturnToProceeding?: () => void;
   assessmentQuestionIds: string[];
   assessmentAnswers: Record<string, AssessmentAnswerRecord>;
   assessmentCompleted: boolean;
@@ -54,6 +57,8 @@ const QUESTION_TYPE_LABELS: Record<AssessmentQuestion["type"], string> = {
 export function QuizResultsStage({
   caseItem,
   mode,
+  judgmentRevealed,
+  onReturnToProceeding,
   assessmentQuestionIds,
   assessmentAnswers,
   assessmentCompleted,
@@ -127,6 +132,32 @@ export function QuizResultsStage({
     },
     [getConfidence, onAnswerQuestion]
   );
+
+  if (!judgmentRevealed) {
+    return (
+      <div className="rounded-[4px] border border-[rgba(194,162,109,0.4)] bg-[#12100E] p-8 text-center">
+        <Lock className="mx-auto h-7 w-7 text-[#C2A26D]" />
+        <span className="mt-3 block font-mono-citation text-[10px] text-[#C2A26D]">
+          Stage 05 · Transfer &amp; Mastery Check Sealed Until Phase F
+        </span>
+        <h2 className="font-serif-display mt-2 text-2xl font-normal text-[#EFEAE0]">
+          Pronounce the Judgment First
+        </h2>
+        <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-[#9A9286]">
+          Holdings, outcomes, and transfer questions remain sealed until you commit to a prediction and complete open-court pronouncement so nothing spoils the ruling beforehand.
+        </p>
+        {onReturnToProceeding && (
+          <button
+            type="button"
+            onClick={onReturnToProceeding}
+            className="mt-5 rounded-[3px] bg-[#EFEAE0] px-5 py-2.5 text-xs font-medium text-[#12100E] transition hover:bg-[#C2A26D]"
+          >
+            Return to Predict / Proceeding →
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
